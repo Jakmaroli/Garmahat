@@ -1,0 +1,32 @@
+/* Admin review: a plain ledger of homes with one action per row. */
+.admin__key { display: grid; gap: 1rem; padding-block: 1.5rem; border-top: var(--rule-ink) solid var(--color-rule-ink); border-bottom: var(--rule-hair) solid var(--color-rule); margin-bottom: 2rem; }
+.admin__darpan { margin: 0; color: var(--color-ink-2); max-width: 40rem; }
+
+.admin__list { display: grid; gap: 1rem; }
+.admin__bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; }
+.admin__bar h2 { margin: 0; display: flex; align-items: baseline; gap: 0.6rem; font-size: 2rem; }
+.admin__fig { font-size: 4rem; color: var(--color-indigo); }
+.admin__of { font-family: var(--font-body); font-weight: 500; font-size: 1.0625rem; color: var(--color-ink-2); }
+
+.admin__rows { list-style: none; margin: 0; padding: 0; border-top: var(--rule-ink) solid var(--color-rule-ink); }
+.arow {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; align-items: center;
+  padding-block: 0.9rem; border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.arow__what { display: grid; gap: 0.1rem; grid-column: 1 / -1; }
+.arow__name { font-weight: 600; font-size: 1.0625rem; color: var(--color-ink); text-decoration: none; justify-self: start; border-bottom: 2px solid transparent; transition: border-color var(--dur-short) var(--ease-out); }
+.arow__name:hover { border-bottom-color: var(--color-indigo); }
+.arow__meta { color: var(--color-muted); font-size: 0.875rem; }
+.arow__darpan { display: grid; gap: 0.1rem; font-size: 0.9375rem; }
+.arow__k { color: var(--color-muted); font-size: 0.8125rem; }
+.arow__none { color: var(--color-muted); }
+.arow__state { font-size: 0.9375rem; font-weight: 600; }
+.arow__verified { color: var(--color-done); }
+.arow__unverified { color: var(--color-ink-2); font-weight: 500; }
+.arow__act { grid-column: 1 / -1; justify-self: start; }
+
+@media (min-width: 52rem) {
+  .arow { grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) 8rem 7rem; gap: 1.5rem; }
+  .arow__what, .arow__act { grid-column: auto; }
+  .arow__act { justify-self: end; }
+}
