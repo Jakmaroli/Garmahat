@@ -1,0 +1,90 @@
+/* Depth & 3D utility layer.
+ * The ledger stays flat and crisp; these classes add dimension only where opted in:
+ * a perspective scene, floating paper cards, pointer-reactive tilt, parallax and soft elevation.
+ * Everything here collapses to flat, motionless styling under prefers-reduced-motion. */
+
+/* A container that gives its children a shared vanishing point. */
+.scene {
+  perspective: var(--space-perspective);
+  perspective-origin: 50% 40%;
+  transform-style: preserve-3d;
+}
+
+/* A surface that lifts off the page: soft shadow, gentle radius, hairline edge. */
+.surface {
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+  transition: box-shadow var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
+}
+.surface--2 { box-shadow: var(--elev-2); }
+.surface--lift:hover { box-shadow: var(--elev-3); transform: translateY(-3px); }
+
+/* Pointer-reactive 3D tilt. The JS sets --rx/--ry/--mx/--my; this renders them.
+ * A soft highlight follows the pointer across the face. */
+.tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform var(--dur-short) var(--ease-out), box-shadow var(--dur-med) var(--ease-out);
+  will-change: transform;
+}
+.tilt__layer { transform: translateZ(var(--z, 0px)); transform-style: preserve-3d; }
+.tilt__sheen {
+  position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  opacity: 0; transition: opacity var(--dur-med) var(--ease-out);
+  background: radial-gradient(
+    22rem 22rem at var(--mx, 50%) var(--my, 0%),
+    oklch(100% 0 0 / 0.35), transparent 60%);
+}
+.tilt:hover .tilt__sheen { opacity: 1; }
+
+/* Floating decorative orbs for hero/section backdrops, blurred and slowly drifting. */
+.orbs { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.orb {
+  position: absolute; border-radius: 50%;
+  filter: blur(46px); opacity: 0.55;
+  animation: orb-drift 18s var(--ease-out) infinite alternate;
+  will-change: transform;
+}
+.orb--a { width: 26rem; height: 26rem; left: -6rem; top: -8rem;
+  background: radial-gradient(circle at 30% 30%, oklch(72% 0.17 55 / 0.9), transparent 70%); }
+.orb--b { width: 22rem; height: 22rem; right: -5rem; top: 20%;
+  background: radial-gradient(circle at 50% 50%, oklch(60% 0.18 25 / 0.85), transparent 70%);
+  animation-delay: -6s; }
+.orb--c { width: 30rem; height: 30rem; right: 10%; bottom: -12rem;
+  background: radial-gradient(circle at 50% 50%, oklch(52% 0.17 266 / 0.9), transparent 70%);
+  animation-delay: -11s; }
+
+@keyframes orb-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(2.5rem, -1.75rem, 0) scale(1.12); }
+}
+
+/* Soft float for small objects (badges, stamps) sitting above a scene. */
+.float { animation: float-y 6s var(--ease-out) infinite alternate; will-change: transform; }
+.float--slow { animation-duration: 9s; }
+@keyframes float-y {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-10px); }
+}
+
+/* Reusable gradient text for accent headings. */
+.grad-text {
+  background: var(--grad-warm);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+
+/* Glass panel for sticky/overlay chrome. */
+.glass {
+  background: var(--glass-paper);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb, .float { animation: none !important; }
+  .tilt { transform: none !important; }
+  .surface--lift:hover { transform: none; }
+}
