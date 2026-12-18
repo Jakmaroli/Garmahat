@@ -1,5 +1,6 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
+import Tonight from '../components/Tonight';
 import { api } from '../lib/api';
 import { itemLabel } from '../lib/labels';
 import { usePolling } from '../lib/usePolling';
@@ -193,6 +194,7 @@ export default function Landing() {
           <div className="hero__main">
             <h1 id="hero-title" className="hero__title">Warm clothes, the right size, to the right home.</h1>
             <HeroFigure stats={stats} />
+            <Tonight tonight={stats.data?.tonight} tone="dark" />
             <div className="hero__actions">
               <Button label="Donate clothes" variant="primary" size="lg" href="#/donate" />
               <a className="lk" href="#/register">I run a home</a>
