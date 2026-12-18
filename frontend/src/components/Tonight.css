@@ -1,0 +1,28 @@
+/* Tonight's forecast low. A quiet row of real numbers, set on the baseline grid like the
+   rest of the ledger: place, figure, and a note saying where the number came from. */
+.tonight {
+  margin: 0.75rem 0 0;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem;
+  font-size: 0.9375rem; color: var(--color-ink-2);
+}
+.tonight__label {
+  font-family: var(--font-display); font-size: 1.0625rem; line-height: 1;
+  color: var(--color-muted);
+}
+.tonight__city { display: inline-flex; align-items: baseline; gap: 0.35rem; }
+.tonight__place { color: inherit; }
+.tonight__temp { font-size: 1.0625rem; color: var(--color-ink); }
+.tonight__cold {
+  font-size: 0.8125rem; font-weight: 500; padding: 0.05rem 0.4rem;
+  color: var(--color-indigo-ink); background: var(--color-indigo);
+}
+.tonight__note { color: var(--color-muted); font-size: 0.8125rem; }
+
+/* On the indigo poster band. */
+.tonight--dark { color: color-mix(in oklab, var(--color-indigo-ink) 82%, transparent); }
+.tonight--dark .tonight__label,
+.tonight--dark .tonight__note { color: color-mix(in oklab, var(--color-indigo-ink) 68%, transparent); }
+.tonight--dark .tonight__temp { color: var(--color-indigo-ink); }
+.tonight--dark .tonight__cold { color: var(--color-indigo); background: var(--color-indigo-ink); }
+
+.tag--cold { color: var(--color-indigo-2); }
