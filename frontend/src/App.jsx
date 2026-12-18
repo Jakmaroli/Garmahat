@@ -1,16 +1,19 @@
+import { lazy, Suspense } from 'react';
 import { useRoute } from './lib/router';
 import Shell from './components/Shell';
 import Landing from './screens/Landing';
-import Donate from './screens/Donate';
-import NeedsBoard from './screens/NeedsBoard';
-import HomePublic from './screens/HomePublic';
-import PledgeReceipt from './screens/PledgeReceipt';
-import MyPledges from './screens/MyPledges';
-import HomeDashboard from './screens/HomeDashboard';
-import RegisterHome from './screens/RegisterHome';
-import HomeLogin from './screens/HomeLogin';
-import Admin from './screens/Admin';
-import NotFound from './screens/NotFound';
+
+// Heavy screens load on demand — the initial bundle stays small.
+const Donate = lazy(() => import('./screens/Donate'));
+const NeedsBoard = lazy(() => import('./screens/NeedsBoard'));
+const HomePublic = lazy(() => import('./screens/HomePublic'));
+const PledgeReceipt = lazy(() => import('./screens/PledgeReceipt'));
+const MyPledges = lazy(() => import('./screens/MyPledges'));
+const HomeDashboard = lazy(() => import('./screens/HomeDashboard'));
+const RegisterHome = lazy(() => import('./screens/RegisterHome'));
+const HomeLogin = lazy(() => import('./screens/HomeLogin'));
+const Admin = lazy(() => import('./screens/Admin'));
+const NotFound = lazy(() => import('./screens/NotFound'));
 
 export default function App() {
   const route = useRoute();
@@ -27,5 +30,5 @@ export default function App() {
   else if (first === 'sign-in') screen = <HomeLogin query={route.query} />;
   else if (first === 'admin') screen = <Admin />;
   else screen = <NotFound />;
-  return <Shell route={route}>{screen}</Shell>;
+  return <Shell route={route}><Suspense fallback={null}>{screen}</Suspense></Shell>;
 }

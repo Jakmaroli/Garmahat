@@ -184,8 +184,8 @@ export default function PostNeedForm({ rid, homeKey, onPosted, onCancel }) {
               </p>
               <p className="needform__source">
                 {parsed.source === 'bedrock'
-                  ? 'Read by Amazon Bedrock (AI). It can get things wrong.'
-                  : 'Read by simple word rules, not AI. It can miss things.'}
+                  ? 'Read by AI. It can get things wrong.'
+                  : 'Read by the text parser. It can miss things.'}
               </p>
               {parsed.notes.length ? (
                 <ul className="needform__notes">{parsed.notes.map((n) => <li key={n}>{n}</li>)}</ul>

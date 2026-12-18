@@ -111,7 +111,7 @@ Cost: see section 7 of DEPLOY.md. Tear down with `sam delete`.
 | Lambda (Python 3.12, arm64) | The API, the 15-minute expiry job, the nightly forecast job, the seeder | Lambda console: the four functions |
 | DynamoDB | Homes, needs, pledges in one table; the pledge transaction | Table items: a need's `remaining` dropping |
 | Amazon Location Service | Server-side geocoding (Places v2) and map tiles (Maps v2), drawn as a tilted 3D view | The needs map, and the API key's restrictions |
-| Amazon Bedrock | Claude Haiku 4.5 turns a typed note into rows (rules fallback if off) | The "describe" box filling rows |
+| Amazon Bedrock (optional) | Supports Claude Haiku 4.5 for free-text parsing; the live demo uses the rule-based parser | The "describe" box filling rows |
 | S3 | Handover photos via presigned upload | The bucket with a photo key |
 | EventBridge | Runs the expiry job every 15 minutes, and the nightly forecast job | The two rules, on the expiry and weather functions |
 | CloudFormation / SAM | The whole backend from `backend/template.yaml` | The `garmahat` stack's resources |

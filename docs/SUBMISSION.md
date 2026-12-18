@@ -66,12 +66,12 @@ and the production build on every push.
 | Lambda (Python 3.12, arm64) | The API, the 15-minute expiry job, the nightly forecast job, and a one-off seeder |
 | DynamoDB | Homes, needs and pledges in one table; the pledge transaction that makes the counts safe |
 | Amazon Location Service | Server-side geocoding with Places v2, and Maps v2 tiles for the tilted needs map |
-| Amazon Bedrock | Claude Haiku 4.5 turns a home's typed note, or a donor's sentence, into exact rows; a rule-based parser takes over if it is switched off |
+| Amazon Bedrock (optional) | Supports Claude Haiku 4.5 for free-text and photo parsing; the live demo uses the rule-based parser because the account's org policy blocks Bedrock access requests |
 | S3 | Handover photos through presigned uploads, private, deleted after 90 days |
 | EventBridge | Runs the expiry job and the nightly forecast job |
 | CloudFormation / SAM | The entire backend from one `backend/template.yaml` |
 
-Deployed in ap-southeast-2; the data model, geography and map view are Indian. Bedrock uses the Australia geography inference profile, so those requests stay in Sydney and Melbourne.
+Deployed in ap-southeast-2; the data model, geography and map view are Indian. Bedrock is wired in but switched off in the live demo (the account's AWS Organization policy blocks model access requests); the rule-based parser covers well-formed input.
 
 ## What it does not claim
 

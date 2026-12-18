@@ -265,7 +265,7 @@ export default function ItemBuilder({ meta, items, onChange }) {
       {parse.state === 'done' ? (
         <div className="ib__parsed" role="status">
           <p className="ib__source">
-            {parse.source === 'bedrock' ? 'Read by Amazon Bedrock.' : 'Read by the simple parser.'}{' '}
+            {parse.source === 'bedrock' ? 'Read by AI.' : 'Read by the text parser.'}{' '}
             {parse.count
               ? `We filled in ${parse.count} ${parse.count === 1 ? 'row' : 'rows'}. Check the sizes above before you search.`
               : 'We could not find any clothes in that. Fill in the rows yourself.'}

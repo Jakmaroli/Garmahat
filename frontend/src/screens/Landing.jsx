@@ -186,7 +186,7 @@ const AWS = [
   ['AWS Lambda', 'Runs the whole API, plus a scheduled job, and costs almost nothing while idle.'],
   ['Amazon DynamoDB', 'Stores homes, needs and pledges; one transaction takes a pledge so counts never go over.'],
   ['Amazon Location Service', 'Turns a typed locality into a place, so you see the nearest homes that need what you have.'],
-  ['Amazon Bedrock', 'Reads a home\'s plain note, or your description of your pile, into exact items and sizes.'],
+  ['Text parser', 'Reads a home\'s plain note, or your description of your pile, into exact items and sizes.'],
   ['Amazon S3', 'Keeps the handover photo a home can add as proof, privately, for 90 days.'],
   ['Amazon EventBridge', 'Every 15 minutes, puts pieces from undelivered pledges back on the board.'],
 ];

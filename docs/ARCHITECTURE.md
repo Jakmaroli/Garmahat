@@ -17,7 +17,7 @@ flowchart LR
   APIGW --> ApiFn["Lambda: ApiFunction<br/>Python 3.12, arm64<br/>app.py router"]
   ApiFn -- "TransactWriteItems,<br/>Query on GSI1" --> DDB[("DynamoDB<br/>single table")]
   ApiFn -- "Geocode (Places v2)" --> LocPlaces["Amazon Location<br/>Places v2"]
-  ApiFn -- "Converse" --> Bedrock["Amazon Bedrock<br/>Claude Haiku 4.5<br/>(India inference profile)"]
+  ApiFn -. "Converse (optional)" .-> Bedrock["Amazon Bedrock<br/>Claude Haiku 4.5<br/>(off in the live demo)"]
   ApiFn -- "presign PUT / GET" --> S3
 
   Rule["EventBridge rule<br/>rate(15 minutes)"] --> ExpireFn["Lambda: ExpireFunction<br/>expire.py"]
@@ -61,11 +61,11 @@ political view). The key can only call `GetTile` on AWS's map provider, and once
 only works from that site. Geocoding happens on the server, never with the browser key. If Location is unavailable the server falls back to a built-in table of
 locality centres, so matching never breaks.
 
-**Amazon Bedrock.** Claude Haiku 4.5, called through the Converse API, turns a home's free-text note
-("need around 15 sweaters for girls 8-10, also shawls for the grannies") into structured needs, and a
-donor's photo or description of their pile into items. We call it through the **Australia geography inference
-profile** (`au.anthropic...`), so prompts and photos are processed in Sydney and Melbourne only. It is
-optional: with no model configured, a rule-based parser does the same job for well-formed text.
+**Amazon Bedrock (optional, off in the live demo).** When enabled, Claude Haiku 4.5 (via the Converse
+API and the `au.anthropic...` inference profile) turns a home's free-text note into structured needs and a
+donor's photo or sentence into items. The live demo runs with `BedrockModelId` empty because the account's
+organization policy blocks Bedrock model access requests. The rule-based parser handles well-formed text
+("12 men's jackets, size L") in its place.
 
 **Amazon S3.** A private bucket for handover photos, the "proof of delivery" a home can attach when it
 enters the donor's pledge code. The browser uploads straight to S3 with a short-lived presigned URL from

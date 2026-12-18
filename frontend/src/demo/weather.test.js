@@ -6,6 +6,15 @@ import { MemoryStore } from './store.js';
 import { load } from './seed.js';
 
 const EVENING = new Date('2026-12-18T18:00:00+05:30');
+// A time that is always inside "tonight" regardless of when the test runs.
+// nightWindow spans from now to 09:00 IST next morning. We pick 03:00 IST tomorrow
+// (always ahead, always before 09:00 IST cutoff). Open-Meteo returns IST times.
+const tonightHour = () => {
+  const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const ist = new Date(tomorrow.getTime() + (5.5 * 60 * 60 * 1000));
+  const y = ist.getUTCFullYear(), m = String(ist.getUTCMonth() + 1).padStart(2, '0'), d = String(ist.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}T03:00`; // 03:00 IST tomorrow
+};
 const payload = (times, temps) => ({ hourly: { time: times, temperature_2m: temps } });
 const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
 
@@ -65,11 +74,20 @@ describe('what the app is shown', () => {
 
 describe('the session lookup', () => {
   it('asks Open-Meteo once per city and reports what came back', async () => {
-    const fetchImpl = vi.fn(() => ok(payload(['2026-12-18T20:00'], [15.4])));
+    const data = payload([tonightHour()], [15.4]);
+    // Build a fetchImpl whose full chain we can await.
+    let done;
+    const settled = new Promise((r) => { done = r; });
+    const fetchImpl = vi.fn((url) => {
+      const res = { ok: true, json: () => Promise.resolve(data) };
+      // After the internal chain pushes the record, signal us.
+      Promise.resolve(res).then((r) => r.json()).then(() => setTimeout(done, 0));
+      return Promise.resolve(res);
+    });
     const forecast = createForecast({ fetchImpl, cities: ['Mysuru'] });
     expect(forecast.view().cities).toEqual({});   // the first call only starts the lookup
-    await vi.waitFor(() => expect(Object.keys(forecast.view().cities)).toEqual(['Mysuru']));
-    forecast.view();
+    await settled;
+    expect(Object.keys(forecast.view().cities)).toEqual(['Mysuru']);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(String(fetchImpl.mock.calls[0][0])).toContain('hourly=temperature_2m');
   });
@@ -97,14 +115,20 @@ describe('the demo API', () => {
   };
 
   it('reports tonight on /api/stats', async () => {
-    const fetchImpl = () => ok(payload(['2026-12-18T20:00'], [15.4]));
+    const data = payload([tonightHour()], [15.4]);
+    let done;
+    const settled = new Promise((r) => { done = r; });
+    const fetchImpl = () => {
+      const res = { ok: true, json: () => Promise.resolve(data) };
+      Promise.resolve(res).then((r) => r.json()).then(() => setTimeout(done, 0));
+      return Promise.resolve(res);
+    };
     const demo = api(createForecast({ fetchImpl, cities: ['Mysuru'] }));
-    await demo.fetch('/api/stats');
-    await vi.waitFor(async () => {
-      const out = await (await demo.fetch('/api/stats')).json();
-      expect(out.tonight.cities.Mysuru.lowC).toBe(15.4);
-      expect(out.tonight.cities.Mysuru.isCold).toBe(true);
-    });
+    await demo.fetch('/api/stats');   // triggers the forecast lookup
+    await settled;
+    const out = await (await demo.fetch('/api/stats')).json();
+    expect(out.tonight.cities.Mysuru.lowC).toBe(15.4);
+    expect(out.tonight.cities.Mysuru.isCold).toBe(true);
   });
 
   it('still answers /api/stats when there is no forecast at all', async () => {
