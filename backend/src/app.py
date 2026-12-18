@@ -174,14 +174,23 @@ def _choice(body, key, options, default=None):
     return v
 
 
-def validate_item(body, max_qty=500):
+SIZED_PLURAL = {"jacket": "jackets", "sweater": "sweaters", "hoodie": "hoodies", "thermal": "thermals"}
+
+
+def validate_item(body, max_qty=500, label="item"):
     """Shared by needs and donor items: category, group, size, qty."""
+    if not isinstance(body, dict):
+        raise HttpError(400, f"Each {label} must be an object like "
+                             '{"category": "jacket", "group": "men", "size": "L", "qty": 2}')
     category = _choice(body, "category", catalog.CATEGORIES)
     group = _choice(body, "group", catalog.GROUPS)
     if category in catalog.FREE_SIZE_CATEGORIES:
         size = catalog.FREE
     else:
-        size = _choice(body, "size", catalog.GROUP_SIZES[group] + [catalog.FREE])
+        # "Free" is not a size for jackets, sweaters, hoodies or thermals: it would match every size.
+        if body.get("size") in (None, "", catalog.FREE):
+            raise HttpError(400, f"Pick a size for {SIZED_PLURAL.get(category, category)}.")
+        size = _choice(body, "size", catalog.GROUP_SIZES[group])
     qty = _int(body, "qty", 1, max_qty)
     return {"category": category, "group": group, "size": size, "qty": qty}
 
@@ -223,18 +232,39 @@ def r_meta(store, event, body, params):
     }
 
 
-def r_stats(store, event, body, params):
-    city = (event.get("queryStringParameters") or {}).get("city")
-    needs = store.list_needs(city=city)
-    homes = store.list_receivers(city=city)
-    return 200, {
+def _impact(homes, needs, pledges):
+    """Honest counts straight from the store: nothing estimated or padded."""
+    return {
         "homes": len(homes),
         "openNeeds": sum(1 for n in needs if n["status"] == "open" and n["remaining"] > 0),
         "piecesNeeded": sum(n["needed"] for n in needs if n["status"] != "closed"),
-        "piecesStillNeeded": sum(n["remaining"] for n in needs if n["status"] == "open"),
-        "piecesPledged": sum(n["pledged"] for n in needs),
-        "piecesReceived": sum(n["received"] for n in needs),
+        "stillNeeded": sum(n["remaining"] for n in needs if n["status"] == "open"),
+        "pledged": sum(n["pledged"] for n in needs),
+        "received": sum(n["received"] for n in needs),
+        "deliveredPledges": sum(1 for p in pledges if p.get("status") == "received"),
     }
+
+
+def r_stats(store, event, body, params):
+    """Overall counts (for ?city=, that city's) plus a per-city breakdown in `cities`.
+
+    Old key names (piecesStillNeeded, piecesPledged, piecesReceived) are kept as aliases.
+    """
+    city = (event.get("queryStringParameters") or {}).get("city")
+    needs = store.list_needs(city=city)
+    homes = store.list_receivers(city=city)
+    home_city = {r["receiverId"]: r.get("city") for r in homes}
+    pledges = [p for p in store.list_pledges(status="received") if p["receiverId"] in home_city]
+    out = _impact(homes, needs, pledges)
+    out["cities"] = {
+        c: _impact([r for r in homes if r.get("city") == c],
+                   [n for n in needs if n.get("city") == c],
+                   [p for p in pledges if home_city.get(p["receiverId"]) == c])
+        for c in sorted({r.get("city") for r in homes if r.get("city")})
+    }
+    out.update(piecesStillNeeded=out["stillNeeded"], piecesPledged=out["pledged"],
+               piecesReceived=out["received"])
+    return 200, out
 
 
 def r_geocode(store, event, body, params):
@@ -262,6 +292,8 @@ def r_create_receiver(store, event, body, params):
     about = _str(body, "about", required=False, max_len=300) or ""
     darpan_id = clean_darpan(body.get("darpanId"))
     hours = body.get("dropoffHours") or {}
+    if not isinstance(hours, dict):
+        raise HttpError(400, 'dropoffHours must be an object like {"days": ["Mon"], "from": "10:00", "to": "18:00"}')
     days = hours.get("days") or ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     if not isinstance(days, list) or not all(d in DAYS for d in days):
         raise HttpError(400, "dropoffHours.days must be day names like Mon, Tue")
@@ -277,7 +309,8 @@ def r_create_receiver(store, event, body, params):
     if not point:
         point = geo.locality_point(city, locality)
     if not point:
-        hit = geo.geocode(f"{address}, {locality}", city)
+        # The point is saved on the home, so Amazon Location needs IntendedUse=Storage.
+        hit = geo.geocode(f"{address}, {locality}", city, persist=True)
         if hit:
             point = (hit["lat"], hit["lng"])
     if not point:
@@ -353,6 +386,8 @@ def r_create_needs_bulk(store, event, body, params):
     items = body.get("items")
     if not isinstance(items, list) or not 1 <= len(items) <= 20:
         raise HttpError(400, "'items' must be a list of 1 to 20 needs")
+    if not all(isinstance(it, dict) for it in items):
+        raise HttpError(400, "Each need in 'items' must be an object with category, group, size and qty")
     created = []
     for it in items:
         created.append(r_create_need(store, event, it, params)[1])
@@ -373,8 +408,10 @@ def r_match(store, event, body, params):
     items = body.get("items")
     if not isinstance(items, list) or not 1 <= len(items) <= 20:
         raise HttpError(400, "'items' must be a list of 1 to 20 things you have")
-    clean = [validate_item(i, max_qty=200) for i in items]
+    clean = [validate_item(i, max_qty=200, label="thing in 'items'") for i in items]
     origin = body.get("origin") or {}
+    if not isinstance(origin, dict):
+        raise HttpError(400, "'origin' must be an object: {city, locality} or {lat, lng}")
     if "lat" in origin and "lng" in origin:
         try:
             point = (float(origin["lat"]), float(origin["lng"]))
@@ -384,7 +421,18 @@ def r_match(store, event, body, params):
         point = geo.locality_point(origin.get("city"), origin.get("locality"))
         if not point:
             raise HttpError(400, "Tell us where you are: pick a city and locality.")
-    radius = float(body.get("radiusKm") or 15)
+    raw_radius = body.get("radiusKm")
+    if raw_radius in (None, ""):
+        radius = 15.0
+    else:
+        try:
+            if isinstance(raw_radius, bool):
+                raise ValueError
+            radius = float(raw_radius)
+        except (TypeError, ValueError):
+            raise HttpError(400, "'radiusKm' must be a number of kilometres")
+        if radius != radius or radius in (float("inf"), float("-inf")):
+            raise HttpError(400, "'radiusKm' must be a number of kilometres")
     radius = max(1.0, min(radius, 50.0))
     results = matching.match(store.list_needs(), store.list_receivers(), clean, point, radius_km=radius)
     for group in results:
@@ -439,7 +487,8 @@ def _norm_code(code):
 def _donor_pledge(store, params, code):
     p = store.get_pledge(params["rid"], params["pid"])
     code = _norm_code(code)
-    if not code or not hmac.compare_digest(code, p["code"]):
+    # Compare bytes: compare_digest raises TypeError on non-ASCII str.
+    if not code or not hmac.compare_digest(code.encode("utf-8"), str(p["code"]).encode("utf-8")):
         raise HttpError(403, "That pledge code doesn't match.")
     return p
 
@@ -476,13 +525,13 @@ def r_lookup_pledges(store, event, body, params):
             continue
         if (rid, pid) in seen:
             continue
-        seen.add((rid, pid))
         try:
             p = _donor_pledge(store, {"rid": rid, "pid": pid}, it.get("code"))
             if rid not in homes:
                 homes[rid] = store.get_receiver(rid)
         except (HttpError, NotFound):
             continue
+        seen.add((rid, pid))  # only after a match, so a stale wrong code can't hide a good one
         out.append(_donor_view(p, homes[rid]))
     return 200, {"items": out}
 
@@ -673,6 +722,12 @@ def handler(event, context=None):
                 return resp(e.status, {"error": e.message, **e.extra})
             except NotFound as e:
                 return resp(404, {"error": str(e)})
+            except (TypeError, ValueError, AttributeError) as e:
+                # Bad input that slipped past validation: answer 400 (with CORS), not a 500.
+                print(json.dumps({"level": "error", "route": f"{method} {path}",
+                                  "error": type(e).__name__, "detail": str(e)[:300]}))
+                return resp(400, {"error": "Some of the details sent aren't in the right form. "
+                                           "Check them and try again."})
     return resp(404, {"error": f"No route for {method} {path}"})
 
 

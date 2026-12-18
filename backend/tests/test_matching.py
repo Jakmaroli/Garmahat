@@ -82,8 +82,6 @@ def test_category_must_match(homes):
     assert only_matches([n], homes, item("jacket")) == []
 
 
-@pytest.mark.xfail(reason="BUG: matching.size_fit uses GROUP_SIZES['any'] = ADULT_SIZES + KID_SIZES as one scale, "
-                          "so for a need of group 'any' adult XXL and kids 2-4y are 'one size away' and match as close")
 def test_any_group_does_not_bridge_adult_and_kid_sizes():
     need = {"category": "sweater", "group": "any", "size": "XXL"}
     assert matching.size_fit(need, item("sweater", "boys", "2-4y")) == 0.0

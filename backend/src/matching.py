@@ -3,7 +3,7 @@
 A need matches a donor item when the category is the same and the group fits.
 Score = 0.5 * size fit + 0.3 * nearness + 0.2 * urgency, all between 0 and 1.
 """
-from catalog import FREE, FREE_SIZE_CATEGORIES, GROUP_SIZES, URGENCY
+from catalog import ADULT_SIZES, FREE, FREE_SIZE_CATEGORIES, GROUP_SIZES, KID_SIZES, URGENCY
 from geo import haversine_km
 
 KID_GROUPS = {"boys", "girls", "toddler"}
@@ -18,16 +18,30 @@ def group_fits(need_group, item_group):
     return need_group == "toddler" and item_group in KID_GROUPS
 
 
+def _scales(group):
+    """Size ladders to measure "one size away" on. Group "any" has two separate ladders
+    (adult letters and kids' age bands): XXL and 2-4y are not neighbours."""
+    if group == "any":
+        return [ADULT_SIZES, KID_SIZES]
+    return [GROUP_SIZES.get(group, [])]
+
+
 def size_fit(need, item):
-    """1.0 exact, 0.6 one size away, 0 otherwise. Free-size items always fit."""
-    if need["category"] in FREE_SIZE_CATEGORIES or need["size"] == FREE or item["size"] == FREE:
+    """1.0 exact, 0.6 one size away, 0 otherwise.
+
+    Free-size categories (blanket, shawl, ...) always fit. For sized categories
+    (jacket, sweater, hoodie, thermal) "Free" is not a size: it only matches "Free".
+    """
+    if need["category"] in FREE_SIZE_CATEGORIES:
         return 1.0
     if need["size"] == item["size"]:
         return 1.0
-    scale = GROUP_SIZES.get(need["group"], [])
-    if need["size"] in scale and item["size"] in scale:
-        if abs(scale.index(need["size"]) - scale.index(item["size"])) == 1:
-            return 0.6
+    if need["size"] == FREE or item["size"] == FREE:
+        return 0.0
+    for scale in _scales(need["group"]):
+        if need["size"] in scale and item["size"] in scale:
+            if abs(scale.index(need["size"]) - scale.index(item["size"])) == 1:
+                return 0.6
     return 0.0
 
 

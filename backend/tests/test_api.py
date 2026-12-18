@@ -514,37 +514,26 @@ def test_match_validation(api, body, msg):
     assert msg in out["error"]
 
 
-@pytest.mark.xfail(reason="BUG: r_match calls validate_item(i) on each element without checking it is a dict; "
-                          "items: [\"jacket\"] raises AttributeError out of the handler (a 500 with no CORS headers) "
-                          "instead of a 400", raises=AttributeError)
 def test_match_item_that_is_not_an_object_is_400(api):
     status, out, _ = api.post("/api/match", {"items": ["jacket"], "origin": {"city": "Mysuru", "locality": "Nazarbad"}})
     assert status == 400
 
 
-@pytest.mark.xfail(reason="BUG: r_match does float(body['radiusKm']) without a try; radiusKm \"far\" raises "
-                          "ValueError out of the handler (500, no CORS headers) instead of a 400", raises=ValueError)
 def test_match_radius_not_a_number_is_400(api):
     body = {"items": [{"category": "blanket", "group": "any", "qty": 1}],
             "origin": {"city": "Mysuru", "locality": "Nazarbad"}, "radiusKm": "far"}
     assert api.post("/api/match", body)[0] == 400
 
 
-@pytest.mark.xfail(reason="BUG: r_match treats a non-object origin as a dict; origin \"Mysuru\" raises "
-                          "AttributeError ('str' has no attribute 'get') instead of a 400", raises=AttributeError)
 def test_match_origin_not_an_object_is_400(api):
     body = {"items": [{"category": "blanket", "group": "any", "qty": 1}], "origin": "Mysuru"}
     assert api.post("/api/match", body)[0] == 400
 
 
-@pytest.mark.xfail(reason="BUG: r_create_receiver calls hours.get() on dropoffHours without checking it is an object; "
-                          "dropoffHours \"weekdays\" raises AttributeError (500) instead of a 400", raises=AttributeError)
 def test_register_dropoff_hours_not_an_object_is_400(api):
     assert api.post("/api/receivers", dict(REG, dropoffHours="weekdays"))[0] == 400
 
 
-@pytest.mark.xfail(reason="BUG: r_create_needs_bulk passes each item to r_create_need without checking it is an "
-                          "object; items: [1] raises AttributeError (500) instead of a 400", raises=AttributeError)
 def test_bulk_item_not_an_object_is_400(api):
     assert api.post(f"/api/receivers/{CH}/needs/bulk", {"items": [1]}, headers=KEY)[0] == 400
 
@@ -657,9 +646,6 @@ def test_donor_wrong_code_is_403(api, code):
     assert status == 403 and "code" in body["error"]
 
 
-@pytest.mark.xfail(reason="BUG: _donor_pledge passes the code to hmac.compare_digest as str; a non-ASCII code "
-                          "(e.g. ?code=WM-१२३४ in Devanagari digits) raises TypeError out of the handler (500) "
-                          "instead of a 403. Compare bytes: code.encode() vs p['code'].encode().", raises=TypeError)
 def test_donor_non_ascii_code_is_403(api):
     need = api.need(CH, "blanket")
     _, out, _ = api.pledge(need, qty=1)
@@ -1075,9 +1061,6 @@ def test_dynamo_backed_needs_and_stats(dynamo_api):
     assert status == 200 and stats["homes"] == len(seed.HOMES)
 
 
-@pytest.mark.xfail(reason="BUG: DynamoStore._clean drops the 'type' attribute of every item, so homes read from "
-                          "DynamoDB have no type; GET /api/needs?type=... then raises KeyError in r_list_needs "
-                          "(r['type']) and need summaries / home pages lose the home type", raises=(KeyError, AssertionError))
 def test_dynamo_backed_needs_filter_by_home_type(dynamo_api):
     status, needs, _ = dynamo_api.get("/api/needs", query={"type": "old_age_home"})
     assert status == 200 and needs

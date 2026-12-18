@@ -39,10 +39,7 @@ def test_receivers_put_get_list_by_city(store):
     assert store.list_receivers(city="Chennai") == []
 
 
-def test_receiver_keeps_its_type(store, request):
-    if "dynamo" in request.node.callspec.id:
-        pytest.xfail("BUG: DynamoStore._clean drops every 'type' attribute, so a home read back from "
-                     "DynamoDB has no 'type' (night_shelter/orphanage/...); /api/needs?type= then raises KeyError")
+def test_receiver_keeps_its_type(store):
     store.put_receiver(make_receiver("home_a", type="orphanage"))
     assert store.get_receiver("home_a")["type"] == "orphanage"
     assert store.list_receivers()[0]["type"] == "orphanage"

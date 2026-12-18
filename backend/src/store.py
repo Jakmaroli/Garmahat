@@ -53,7 +53,7 @@ CLOSED_MSG = "This home has closed this need. 0 left."
 RACE_MSG = "Someone pledged first. Fewer pieces are still needed."
 # Fields settle_pledge may never overwrite through `extra`.
 _PROTECTED = {"pledgeId", "code", "receiverId", "needId", "qty", "status", "settledAt", "receivedAt",
-              "createdAt", "PK", "SK", "GSI1PK", "GSI1SK", "type"}
+              "createdAt", "PK", "SK", "GSI1PK", "GSI1SK", "type", "itemType"}
 
 
 def _check_extra(extra):
@@ -196,11 +196,27 @@ class MemoryStore:
 # ---------------------------------------------------------------- dynamodb
 
 
+# Internal record-kind marker on every DynamoDB item ("receiver" | "need" | "pledge").
+# It is NOT called "type": a home has its own "type" (night_shelter, orphanage, ...).
+KIND = "itemType"
+_KEY_FIELDS = ("PK", "SK", "GSI1PK", "GSI1SK", KIND)
+# Items written before the marker was renamed carry type="need"/"pledge" as the marker.
+_LEGACY_KIND = {"NEED#": "need", "PLEDGE#": "pledge"}
+
+
 def _clean(item):
-    """DynamoDB returns Decimals; turn them back into int/float and drop key fields."""
+    """DynamoDB returns Decimals; turn them back into int/float and drop key fields.
+
+    Keeps a home's real `type`. Drops `type` only on needs/pledges written by older code,
+    where it was the record-kind marker (needs and pledges have no `type` of their own).
+    """
+    sk = item.get("SK") or ""
+    legacy = next((v for pre, v in _LEGACY_KIND.items() if isinstance(sk, str) and sk.startswith(pre)), None)
     out = {}
     for k, v in item.items():
-        if k in ("PK", "SK", "GSI1PK", "GSI1SK", "type"):
+        if k in _KEY_FIELDS:
+            continue
+        if k == "type" and legacy is not None and v == legacy:
             continue
         if isinstance(v, Decimal):
             v = int(v) if v == v.to_integral_value() else float(v)
@@ -232,7 +248,7 @@ class DynamoStore:
 
     # homes
     def put_receiver(self, r):
-        self.table.put_item(Item=_dec({"PK": f"RECEIVER#{r['receiverId']}", "SK": "META", "type": "receiver",
+        self.table.put_item(Item=_dec({"PK": f"RECEIVER#{r['receiverId']}", "SK": "META", KIND: "receiver",
                                        "GSI1PK": "RECEIVERS", "GSI1SK": r["city"], **r}))
         return r
 
@@ -271,7 +287,7 @@ class DynamoStore:
     # needs
     def put_need(self, n):
         self.table.put_item(Item=_dec({"PK": f"RECEIVER#{n['receiverId']}", "SK": f"NEED#{n['needId']}",
-                                       "type": "need", "GSI1PK": f"CITY#{n['city']}",
+                                       KIND: "need", "GSI1PK": f"CITY#{n['city']}",
                                        "GSI1SK": f"NEED#{n['createdAt']:012d}#{n['needId']}", **n}))
         return n
 
@@ -319,7 +335,7 @@ class DynamoStore:
     # pledges
     def create_pledge(self, p):
         need_key = {"PK": {"S": f"RECEIVER#{p['receiverId']}"}, "SK": {"S": f"NEED#{p['needId']}"}}
-        item = {"PK": f"RECEIVER#{p['receiverId']}", "SK": f"PLEDGE#{p['pledgeId']}", "type": "pledge",
+        item = {"PK": f"RECEIVER#{p['receiverId']}", "SK": f"PLEDGE#{p['pledgeId']}", KIND: "pledge",
                 "GSI1PK": "PLEDGES#pledged", "GSI1SK": f"{p['slotEnd']:012d}#{p['pledgeId']}", **p}
         try:
             self.client.transact_write_items(TransactItems=[
