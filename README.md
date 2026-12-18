@@ -95,6 +95,9 @@ Cost: see section 7 of DEPLOY.md. Tear down with `sam delete`.
 
 ## Tests
 
+GitHub Actions runs the backend and frontend tests and the production build on every push and pull request
+(`.github/workflows/ci.yml`). The browser tests need Playwright, so they run locally only.
+
 ```powershell
 cd backend;  python -m pytest -q          # 444 API, store, matching, parser, photo, code-limit, pledge-cap and forecast tests
 cd frontend; npm test                     # 44 tests of the in-browser API port, the forecast and the forecast line
