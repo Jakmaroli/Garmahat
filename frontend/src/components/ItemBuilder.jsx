@@ -204,6 +204,7 @@ export default function ItemBuilder({ meta, items, onChange }) {
   const [photo, setPhoto] = useState(null); // {imageBase64, mediaType, preview, name}
   const [parse, setParse] = useState({ state: 'idle' }); // idle | loading | done | error
   const fileRef = useRef(null);
+  const photosOn = meta.aiPhotos === true;   // the simple parser can't read a photo, only Bedrock can
 
   const update = (id, next) => onChange(items.map((it) => (it.id === id ? next : it)));
   const remove = (id) => onChange(items.filter((it) => it.id !== id));
@@ -229,7 +230,7 @@ export default function ItemBuilder({ meta, items, onChange }) {
 
   const read = async () => {
     const t = text.trim();
-    if (!t && !photo) { setParse({ state: 'error', message: 'Write what you have, or add a photo of the pile.' }); return; }
+    if (!t && !photo) { setParse({ state: 'error', message: photosOn ? 'Write what you have, or add a photo of the pile.' : 'Write what you have, in a few words.' }); return; }
     setParse({ state: 'loading' });
     try {
       const payload = {};
@@ -296,8 +297,8 @@ export default function ItemBuilder({ meta, items, onChange }) {
               value={text}
               onChange={(v) => setText(v)}
             />
-            <input ref={fileRef} type="file" accept="image/*" className="ib__file" onChange={pickPhoto} tabIndex={-1} aria-hidden="true" />
-            {photo ? (
+            {photosOn ? <input ref={fileRef} type="file" accept="image/*" className="ib__file" onChange={pickPhoto} tabIndex={-1} aria-hidden="true" /> : null}
+            {photosOn && photo ? (
               <div className="ib__photo">
                 <img src={photo.preview} alt="Your photo of the clothes" />
                 <span>{photo.name}</span>
@@ -306,7 +307,7 @@ export default function ItemBuilder({ meta, items, onChange }) {
             ) : null}
             <div className="ib__actions">
               <Button label="Fill in the rows" variant="primary" size="lg" onClick={read} isLoading={parse.state === 'loading'} />
-              <Button label={photo ? 'Change photo' : 'Add a photo'} size="lg" onClick={() => fileRef.current?.click()} />
+              {photosOn ? <Button label={photo ? 'Change photo' : 'Add a photo'} size="lg" onClick={() => fileRef.current?.click()} /> : null}
               <Button label="Close" variant="ghost" size="lg" onClick={() => setDescribing(false)} />
             </div>
             {parse.state === 'error' ? (

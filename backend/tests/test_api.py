@@ -130,6 +130,27 @@ def test_meta(api):
     assert "Mysuru" in body["cities"] and "Nazarbad" in body["cities"]["Mysuru"]
 
 
+def test_meta_says_photos_are_off_without_bedrock(api, monkeypatch):
+    monkeypatch.delenv("BEDROCK_MODEL_ID", raising=False)
+    monkeypatch.delenv("BEDROCK_ENABLED", raising=False)
+    status, body, _ = api.get("/api/meta")
+    assert status == 200 and body["aiPhotos"] is False
+
+
+def test_meta_says_photos_are_on_with_a_model(api, monkeypatch):
+    monkeypatch.setenv("BEDROCK_MODEL_ID", "au.anthropic.claude-haiku-4-5-20251001-v1:0")
+    monkeypatch.delenv("BEDROCK_ENABLED", raising=False)
+    status, body, _ = api.get("/api/meta")
+    assert status == 200 and body["aiPhotos"] is True
+
+
+def test_meta_photos_off_when_bedrock_is_switched_off(api, monkeypatch):
+    monkeypatch.setenv("BEDROCK_MODEL_ID", "au.anthropic.claude-haiku-4-5-20251001-v1:0")
+    monkeypatch.setenv("BEDROCK_ENABLED", "0")
+    status, body, _ = api.get("/api/meta")
+    assert status == 200 and body["aiPhotos"] is False
+
+
 def test_stats_match_store(api):
     status, body, _ = api.get("/api/stats", query={"city": "Mysuru"})
     assert status == 200

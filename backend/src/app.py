@@ -238,6 +238,7 @@ def need_view(need, receivers_by_id):
 
 
 def r_meta(store, event, body, params):
+    import ai
     return 200, {
         "receiverTypes": catalog.RECEIVER_TYPES,
         "categories": catalog.CATEGORIES,
@@ -248,6 +249,8 @@ def r_meta(store, event, body, params):
         "urgency": list(catalog.URGENCY),
         "cities": {c: sorted(locs) for c, locs in geo.LOCALITIES.items()},
         "locationProvider": "amazon-location" if os.environ.get("USE_AMAZON_LOCATION") == "1" else "built-in",
+        # Reading a photo of a pile needs Bedrock; the simple parser only reads text.
+        "aiPhotos": ai.bedrock_enabled(),
     }
 
 

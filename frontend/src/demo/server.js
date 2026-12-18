@@ -369,6 +369,7 @@ export function createDemoApi({ store = new MemoryStore(), photos = new PhotoSto
       groupSizes: catalog.GROUP_SIZES,
       conditions: catalog.CONDITIONS,
       urgency: Object.keys(catalog.URGENCY),
+      aiPhotos: false,   // no Bedrock in the browser, and the simple parser can't read photos
       cities: Object.fromEntries(Object.entries(LOCALITIES).map(([c, locs]) => [c, Object.keys(locs).sort()])),
       locationProvider: 'built-in',
     }],

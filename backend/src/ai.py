@@ -653,6 +653,11 @@ def _bedrock_model_id():
     return os.environ.get("BEDROCK_MODEL_ID", "").strip() or None
 
 
+def bedrock_enabled():
+    """True when a Bedrock model is configured and not switched off. Photos are read only then."""
+    return _bedrock_model_id() is not None
+
+
 def _get_client():
     """bedrock-runtime client with short timeouts (cached per Lambda container)."""
     global _client
