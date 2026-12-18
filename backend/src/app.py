@@ -470,6 +470,40 @@ def r_match(store, event, body, params):
     return 200, {"origin": {"lat": point[0], "lng": point[1]}, "radiusKm": radius, "results": results}
 
 
+# One donor can hold only part of a need open at a time. Without this, a single person could
+# pledge a need down to zero again and again and keep real donors off it until the slots expire.
+# Generous on purpose: it stops repeat claiming, not a donor who genuinely has a boot full of
+# jackets. Someone determined can still use another phone number, and the app doesn't pretend
+# otherwise: this raises the cost, it doesn't remove it.
+MAX_OPEN_PLEDGES_PER_NEED = 3
+MIN_OPEN_PIECES_PER_NEED = 5
+
+
+def open_piece_limit(needed):
+    """The most pieces one phone number may hold open on a need of this size."""
+    return max(-(-int(needed) // 2), MIN_OPEN_PIECES_PER_NEED)
+
+
+def check_donor_hold(store, rid, nid, phone, qty, needed):
+    """Refuse a pledge that would put this phone number over its share of one need."""
+    mine = [p for p in store.list_pledges(receiver_id=rid, status="pledged")
+            if p.get("needId") == nid and p.get("donorPhone") == phone]
+    if len(mine) >= MAX_OPEN_PLEDGES_PER_NEED:
+        raise HttpError(409, f"You already have {len(mine)} pledges on the way for this need. "
+                             "Hand those over first, or cancel one from My pledges.",
+                        openPledges=len(mine))
+    limit = open_piece_limit(needed)
+    held = sum(int(p.get("qty", 0)) for p in mine)
+    if held + qty > limit:
+        left = max(limit - held, 0)
+        raise HttpError(409, f"One donor can have {limit} of this need on the way at a time, and you "
+                             f"already have {held}. Pledge {left} or fewer, or hand over what you have first."
+                        if held else
+                        f"One donor can have {limit} of this need on the way at a time, so other people "
+                        "can help too. Pledge fewer, or come back once these are handed over.",
+                        openPieces=held, openPieceLimit=limit)
+
+
 def r_create_pledge(store, event, body, params):
     rid = _str(body, "receiverId")
     nid = _str(body, "needId")
@@ -492,6 +526,7 @@ def r_create_pledge(store, event, body, params):
     t = now_ts()
     if not (t - 3600 <= slot_start < slot_end <= t + 8 * 86400):
         raise HttpError(400, "Pick a time slot within the next 7 days.")
+    check_donor_hold(store, rid, nid, donor_phone, qty, need["needed"])
     p = {
         "pledgeId": new_id("pl"), "code": pledge_code(), "receiverId": rid, "needId": nid,
         "homeName": home["name"], "category": need["category"], "group": need["group"], "size": need["size"],
