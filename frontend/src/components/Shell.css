@@ -1,0 +1,63 @@
+/* Shell: the top bar sits on the indigo block on the landing page and on paper elsewhere. */
+
+.skip {
+  position: absolute; left: 0.75rem; top: 0.5rem; z-index: 30;
+  padding: 0.6rem 1rem; background: var(--color-ink); color: var(--color-paper); font-weight: 600; text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip:focus-visible { transform: none; outline-color: var(--color-paper); outline-offset: -4px; }
+.shell #main:focus { outline: none; }
+
+.shell .topbar__inner { flex-wrap: nowrap; padding-block: 0; }
+.shell .topnav a { display: inline-flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; }
+
+/* On the landing page: the bar is part of the block, so it scrolls away with it. */
+.shell .topbar--block {
+  position: relative;
+  background: var(--color-indigo);
+  border-bottom-color: transparent;
+  color: var(--color-indigo-ink);
+}
+.topbar--block .wordmark,
+.topbar--block .topnav a,
+.topbar--block .menu-btn,
+.topbar--block .sheet a { color: var(--color-indigo-ink); }
+.topbar--block .topnav a:hover { border-bottom-color: var(--color-indigo-ink); }
+.topbar--block :focus-visible { outline-color: var(--color-indigo-ink); }
+
+/* Menu button and sheet: phones only. */
+.menu-btn {
+  display: none;
+  margin-left: auto;
+  min-height: 2.75rem; min-width: 4.5rem; padding: 0 1rem;
+  font: inherit; font-weight: 600; color: var(--color-ink);
+  background: transparent; border: var(--rule-hair) solid currentColor; border-radius: 0;
+  cursor: pointer;
+}
+.menu-btn:hover { background: color-mix(in oklab, currentColor 8%, transparent); }
+.sheet { border-top: var(--rule-hair) solid var(--color-rule); }
+.topbar--block .sheet { border-top-color: color-mix(in oklab, var(--color-indigo-ink) 28%, transparent); }
+.sheet[hidden] { display: none; }
+.sheet ul { list-style: none; margin: 0; padding: 0 1.25rem 0.75rem; }
+.sheet li { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.topbar--block .sheet li { border-bottom-color: color-mix(in oklab, var(--color-indigo-ink) 28%, transparent); }
+.sheet a {
+  display: flex; align-items: center; min-height: 3.25rem;
+  font-family: var(--font-display); font-weight: 800; font-size: 1.75rem; line-height: 1;
+  color: var(--color-ink); text-decoration: none;
+}
+.sheet a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 0.18em; }
+
+@media (max-width: 47.99rem) {
+  .shell .topnav { display: none; }
+  .menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+}
+@media (min-width: 48rem) {
+  .sheet { display: none; }
+}
+
+/* Footer */
+.shell .footer__inner { align-items: center; gap: 0.5rem 2rem; }
+.footer__end { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
+.footer__admin { color: inherit; display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.footer__admin:hover { color: var(--color-ink); }

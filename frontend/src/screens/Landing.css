@@ -1,0 +1,171 @@
+/* Landing: one indigo poster block, cream ruled sections, one ink band. Tokens only. */
+
+.landing-sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Cancel .page's top/bottom padding so the blocks meet the bar and the footer. */
+.landing { margin-top: -2rem; margin-bottom: -4rem; }
+
+/* Inside the colour blocks, focus rings and controls switch to paper. */
+.landing .block-indigo,
+.landing .block-ink {
+  --color-focus: var(--color-indigo-ink);
+}
+.landing .block-indigo :focus-visible,
+.landing .block-ink :focus-visible { outline-color: var(--color-indigo-ink); }
+
+/* ---------- Hero ---------- */
+.hero {
+  min-height: calc(100svh - 3.5rem);
+  box-sizing: border-box;
+  padding-block: 1.25rem 2.5rem;
+  display: flex;
+  align-items: stretch;
+  /* The primary action inverts on the block: paper button, indigo label. */
+  --color-accent: var(--color-indigo-ink);
+  --color-on-accent: var(--color-indigo);
+  --color-text-primary: var(--color-indigo-ink);
+  --color-border: color-mix(in oklab, var(--color-indigo-ink) 45%, transparent);
+  --color-border-control: color-mix(in oklab, var(--color-indigo-ink) 45%, transparent);
+}
+.hero__grid {
+  width: 100%;
+  display: grid;
+  gap: 2.5rem;
+  align-content: space-between;
+}
+.hero__main { display: grid; gap: 1.25rem; align-content: start; }
+.hero__title {
+  margin: 0;
+  font-size: clamp(2.6rem, 11.5vw, 6.25rem);
+  font-weight: 800;
+  line-height: 0.92;
+  max-width: 14ch;
+  text-wrap: balance;
+}
+.hero__stat { margin: 0.5rem 0 0; display: grid; gap: 0.35rem; }
+.hero__figure {
+  display: block;
+  font-size: clamp(7rem, 40vw, 17rem);
+  font-weight: 900;
+  line-height: 0.84;
+  letter-spacing: -0.01em;
+  padding-bottom: 0.12em;
+}
+.hero__caption { font-size: 1.125rem; line-height: 1.4; max-width: 30ch; }
+.hero__stat--msg { gap: 0.75rem; max-width: 36rem; }
+.hero__msg { margin: 0; font-size: 1.125rem; line-height: 1.45; }
+.hero__skel { height: clamp(6rem, 34vw, 14rem); }
+.hero__skel--line { height: 2.75rem; }
+
+.hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; margin-top: 0.5rem; }
+.landing .astryx-button { border-radius: 0; --_button-radius: 0; }
+.hero__actions a[href="#/donate"] { min-height: 3rem; padding-inline: 1.5rem; font-weight: 600; }
+/* Text links with a 44px target: the underline stays on the text. */
+.lk {
+  display: inline-flex; align-items: center; min-height: 2.75rem;
+  color: inherit; font-weight: 500;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--dur-short) var(--ease-out);
+}
+.lk:hover { text-decoration-color: var(--color-indigo); }
+.block-indigo .lk:hover { text-decoration-color: color-mix(in oklab, var(--color-indigo-ink) 60%, transparent); }
+
+/* The live strip: the hero's picture, made of real needs. */
+.strip { border-top: var(--rule-ink) solid var(--color-indigo-ink); align-self: end; }
+.strip__title { margin: 0; padding-block: 0.6rem 0.2rem; font-family: var(--font-body); font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
+.strip__list { list-style: none; margin: 0; padding: 0; }
+.strip__row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center;
+  min-height: 3.5rem; padding-block: 0.55rem;
+  border-bottom: var(--rule-hair) solid color-mix(in oklab, var(--color-indigo-ink) 28%, transparent);
+  color: inherit; text-decoration: none;
+}
+.strip__row--skel { display: block; min-height: 0; }
+.strip__who { display: grid; gap: 0.1rem; min-width: 0; }
+.strip__home { font-size: 0.8125rem; color: color-mix(in oklab, var(--color-indigo-ink) 78%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip__what { font-weight: 500; font-size: 1.0625rem; line-height: 1.25; }
+.strip__row:hover .strip__what { text-decoration: underline; text-underline-offset: 0.2em; }
+.strip__count .figure { font-size: 2.75rem; line-height: 0.9; }
+.strip__more { margin-top: 0.4rem; }
+.strip--msg { padding-top: 0.9rem; display: grid; gap: 0.75rem; justify-items: start; }
+.strip--msg p { margin: 0; }
+
+/* ---------- Cream sections ---------- */
+.lsec {
+  display: grid; gap: 1.5rem;
+  padding-block: 3rem;
+}
+.lsec + .lsec { padding-top: 1rem; }
+.lsec__title { margin: 0; font-size: clamp(2.4rem, 8vw, 4.25rem); max-width: 16ch; text-wrap: balance; }
+
+/* How it works: three ruled steps, each with its object. */
+.steps { list-style: none; margin: 0; padding: 0; border-top: var(--rule-ink) solid var(--color-rule-ink); }
+.step {
+  display: grid; gap: 0.9rem; padding-block: 1.25rem;
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.step__text { margin: 0; font-size: 1.125rem; line-height: 1.45; max-width: 40ch; }
+.step__object { display: grid; gap: 0.6rem; align-content: center; justify-items: start; }
+.step__object--need { grid-template-columns: minmax(0, 1fr) auto; align-items: end; width: 100%; max-width: 20rem; justify-items: stretch; }
+.step__need { font-weight: 500; }
+.step__fig { font-size: 2.75rem; text-align: right; }
+.step__code {
+  font-family: var(--font-figure); font-size: 1.5rem; letter-spacing: 0.04em;
+  padding: 0.3rem 0.7rem; border: var(--rule-hair) solid var(--color-rule-ink); background: var(--color-paper-2);
+}
+.step__bar { display: flex; width: 100%; max-width: 20rem; height: 6px; background: var(--color-paper-3); }
+.step__bar-pledged { width: 25%; background: var(--color-pledged); }
+.step__bar-done { width: 25%; background: var(--color-done); }
+.step__stamp {
+  font-weight: 600; color: var(--color-done);
+  border: var(--rule-ink) solid var(--color-done); padding: 0.35rem 0.7rem;
+}
+
+/* Who it's for */
+.who { display: grid; gap: 2rem; }
+.who__col { display: grid; gap: 0.6rem; align-content: start; justify-items: start; border-top: var(--rule-ink) solid var(--color-rule-ink); padding-top: 1rem; }
+.who__col h3 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.who__col p { margin: 0; font-size: 1.0625rem; max-width: 42ch; }
+.who__col .lk { margin-top: 0.1rem; }
+
+/* What we check, and what we don't claim */
+.checks { margin: 0; border-top: var(--rule-ink) solid var(--color-rule-ink); }
+.checks__row { display: grid; gap: 0.25rem 2rem; padding-block: 1rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.checks__row dt { font-weight: 600; }
+.checks__row dd { margin: 0; max-width: 56ch; }
+
+/* ---------- Ink band ---------- */
+.aws { padding-block: 3.5rem 4rem; }
+.aws__inner { display: grid; gap: 1.5rem; }
+.aws__title { margin: 0; color: var(--color-paper); font-size: clamp(2.4rem, 8vw, 4.25rem); }
+.aws__list { margin: 0; border-top: var(--rule-ink) solid var(--color-paper); }
+.aws__row { display: grid; gap: 0.2rem 2rem; padding-block: 0.9rem; border-bottom: var(--rule-hair) solid color-mix(in oklab, var(--color-paper) 22%, transparent); }
+.aws__row dt { font-weight: 600; }
+.aws__row dd { margin: 0; color: color-mix(in oklab, var(--color-paper) 80%, transparent); max-width: 60ch; }
+
+/* ---------- Wider screens ---------- */
+@media (min-width: 48rem) {
+  .step { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; align-items: center; padding-block: 1.5rem; }
+  .who { grid-template-columns: 1fr 1fr; gap: 3rem; }
+  .checks__row, .aws__row { grid-template-columns: 13rem minmax(0, 1fr); }
+}
+@media (min-width: 64rem) {
+  .hero { min-height: calc(100svh - 3.5rem); padding-block: 2.5rem 3rem; }
+  .hero__grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 4rem; align-items: end; }
+  .hero__title { font-size: clamp(3.5rem, 5.2vw, 5rem); max-width: 17ch; }
+  .hero__figure { font-size: clamp(11rem, 21vw, 20rem); }
+  .lsec { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 3rem; padding-block: 5rem; align-items: start; }
+  .lsec + .lsec { padding-top: 1rem; }
+  .lsec > :not(.lsec__title) { grid-column: 2; }
+  .lsec__title { grid-row: 1; position: sticky; top: 2rem; }
+  .aws__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 3rem; align-items: start; }
+  .aws { padding-block: 5rem; }
+}
+
+/* Loading placeholders on the block: translucent paper, not the theme's sand. */
+.hero .astryx-skeleton { background-color: color-mix(in oklab, var(--color-indigo-ink) 18%, transparent); }
+/* Secondary buttons on the block (Try again): paper outline. */
+.hero .astryx-button:not(:is([href="#/donate"])) { border-color: color-mix(in oklab, var(--color-indigo-ink) 70%, transparent); color: var(--color-indigo-ink); }
