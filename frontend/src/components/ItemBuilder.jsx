@@ -113,7 +113,7 @@ function ItemRow({ meta, item, index, canRemove, onChange, onRemove }) {
       transition={{ duration: 0.4, ease: EASE }}
     >
       <div className="ib__head">
-        <span className="ib__index num" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+        <span className="ib__index" aria-hidden="true">Item {index + 1}</span>
         <span className="ib__summary">{summarise(item)}</span>
         {canRemove ? (
           <Button label={`Remove row ${index + 1}`} variant="ghost" size="md" onClick={onRemove}>Remove</Button>
