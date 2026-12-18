@@ -34,7 +34,7 @@
 .tallies small { color: var(--color-muted); font-size: 0.8125rem; }
 
 /* ---------- receive panel (on the indigo block) */
-.dash__receive { padding-block: 2rem 2.25rem; }
+.dash__receive { padding-block: 2rem 2.25rem; background: var(--grad-indigo); position: relative; overflow: hidden; }
 .dash-skel-block { padding-block: 2rem; }
 .receive { display: grid; gap: 1.5rem; }
 .receive__intro h2 { color: var(--color-indigo-ink); font-size: clamp(2.75rem, 12vw, 4.5rem); }
@@ -43,7 +43,7 @@
 .receive__form { display: grid; gap: 1rem; }
 .code { display: grid; gap: 0.4rem; }
 .code__label { font-weight: 500; }
-.code__box { display: flex; align-items: baseline; background: var(--color-paper); color: var(--color-ink); padding: 0.5rem 1rem; border: 2px solid var(--color-paper); }
+.code__box { display: flex; align-items: baseline; background: var(--color-paper); color: var(--color-ink); padding: 0.5rem 1rem; border: 2px solid var(--color-paper); border-radius: var(--radius-card); box-shadow: var(--elev-2); }
 .code__box:focus-within { outline: 3px solid var(--color-indigo-ink); outline-offset: 3px; }
 .code__prefix, .code__input { font-family: var(--font-figure); font-size: clamp(2.75rem, 14vw, 4.25rem); line-height: 1.15; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
 .code__prefix { color: var(--color-muted); }
@@ -57,7 +57,7 @@
 .btn-paper:disabled { cursor: progress; opacity: 0.8; }
 .btn-paper--big { min-height: 3.5rem; font-size: 1.1875rem; width: 100%; }
 
-.received { display: grid; gap: 1rem; background: var(--color-paper); color: var(--color-ink); --color-text-primary: var(--color-ink); --color-text-secondary: var(--color-ink-2); padding: 1.25rem; transform-origin: center top; }
+.received { display: grid; gap: 1rem; background: var(--color-paper); color: var(--color-ink); --color-text-primary: var(--color-ink); --color-text-secondary: var(--color-ink-2); padding: 1.25rem; border-radius: var(--radius-card); box-shadow: var(--elev-3); transform-origin: center top; }
 .received__what { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1; }
 .received__figures { display: grid; grid-template-columns: 1fr 1fr; border-top: var(--rule-ink) solid var(--color-rule-ink); }
 .received__figures > div { display: grid; gap: 0.2rem; padding-top: 0.6rem; }
