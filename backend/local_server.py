@@ -78,12 +78,42 @@ class Handler(BaseHTTPRequestHandler):
             sys.stderr.write("%s %s\n" % (self.command, self.path))
 
 
+def load_tonight(store):
+    """Fetch tonight's real forecast low for each city, as the nightly Lambda does on AWS.
+
+    Best effort: with no internet the app simply shows no forecast line, which is the same
+    thing it does on AWS when the call fails. No number is ever invented to fill the gap.
+    """
+    import time
+
+    import geo
+    import weather
+
+    for city in sorted({r.get("city") for r in store.list_receivers() if r.get("city")}):
+        point = geo.city_centre(city)
+        if not point:
+            continue
+        try:
+            found = weather.fetch_city_low(point[0], point[1])
+        except Exception as exc:
+            print(f"  forecast for {city}: not available ({type(exc).__name__}); no line will be shown",
+                  flush=True)
+            continue
+        if found:
+            store.put_weather({"city": city, "fetchedAt": int(time.time()), **found})
+            print(f"  forecast for {city}: low {found['lowC']} C", flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", 3001)))
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--no-forecast", action="store_true",
+                    help="skip the Open-Meteo lookup for tonight's lows")
     args = ap.parse_args()
     app.get_store()
+    if not args.no_forecast:
+        load_tonight(app.get_store())
     srv = Server((args.host, args.port), Handler)
     print(f"Garmahat API on http://{args.host}:{args.port}/api  (store: {type(app.get_store()).__name__})", flush=True)
     srv.serve_forever()
