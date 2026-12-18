@@ -1,0 +1,325 @@
+"""Storage. Two implementations with the same methods:
+
+- MemoryStore: in-process, used for local runs and tests. A lock makes pledges atomic.
+- DynamoStore: one DynamoDB table. Pledges use TransactWriteItems with a condition
+  "remaining >= qty", so two donors can never over-fill the same need.
+
+Single-table layout:
+  PK=RECEIVER#<id>  SK=META                 the home
+  PK=RECEIVER#<id>  SK=NEED#<needId>        a need     (GSI1PK=CITY#<city>, GSI1SK=NEED#<created>)
+  PK=RECEIVER#<id>  SK=PLEDGE#<pledgeId>    a pledge   (GSI1PK=PLEDGES, GSI1SK=<slotEnd> while pledged)
+"""
+import copy
+import random
+import string
+import threading
+import time
+import uuid
+from decimal import Decimal
+
+
+class Conflict(Exception):
+    """A pledge asked for more than is still needed, or the item changed state."""
+
+    def __init__(self, message, remaining=None):
+        super().__init__(message)
+        self.remaining = remaining
+
+
+class NotFound(Exception):
+    pass
+
+
+def now_ts():
+    return int(time.time())
+
+
+def new_id(prefix):
+    return f"{prefix}_{uuid.uuid4().hex[:10]}"
+
+
+def pledge_code():
+    return "WM-" + "".join(random.choices(string.digits, k=4))
+
+
+def _need_status(need):
+    if need["received"] >= need["needed"]:
+        return "fulfilled"
+    return need.get("status", "open") if need.get("status") == "closed" else "open"
+
+
+# ---------------------------------------------------------------- memory
+
+
+class MemoryStore:
+    def __init__(self):
+        self._lock = threading.RLock()
+        self.receivers, self.needs, self.pledges = {}, {}, {}
+
+    # homes
+    def put_receiver(self, r):
+        with self._lock:
+            self.receivers[r["receiverId"]] = copy.deepcopy(r)
+        return r
+
+    def list_receivers(self, city=None):
+        with self._lock:
+            return [copy.deepcopy(r) for r in self.receivers.values() if not city or r["city"] == city]
+
+    def get_receiver(self, rid):
+        with self._lock:
+            if rid not in self.receivers:
+                raise NotFound("home not found")
+            return copy.deepcopy(self.receivers[rid])
+
+    # needs
+    def put_need(self, n):
+        with self._lock:
+            self.needs[n["needId"]] = copy.deepcopy(n)
+        return n
+
+    def list_needs(self, city=None, receiver_id=None):
+        with self._lock:
+            out = []
+            for n in self.needs.values():
+                if receiver_id and n["receiverId"] != receiver_id:
+                    continue
+                if city and n["city"] != city:
+                    continue
+                out.append(copy.deepcopy(n))
+            return sorted(out, key=lambda n: n["createdAt"], reverse=True)
+
+    def get_need(self, rid, nid):
+        with self._lock:
+            n = self.needs.get(nid)
+            if not n or n["receiverId"] != rid:
+                raise NotFound("need not found")
+            return copy.deepcopy(n)
+
+    # pledges
+    def create_pledge(self, p):
+        with self._lock:
+            n = self.needs.get(p["needId"])
+            if not n or n["receiverId"] != p["receiverId"]:
+                raise NotFound("need not found")
+            if n["status"] != "open" or n["remaining"] < p["qty"]:
+                raise Conflict("Someone pledged first. Fewer pieces are still needed.", n["remaining"])
+            n["remaining"] -= p["qty"]
+            n["pledged"] += p["qty"]
+            n["updatedAt"] = now_ts()
+            self.pledges[p["pledgeId"]] = copy.deepcopy(p)
+            return copy.deepcopy(p), copy.deepcopy(n)
+
+    def list_pledges(self, receiver_id=None, status=None):
+        with self._lock:
+            out = [
+                copy.deepcopy(p) for p in self.pledges.values()
+                if (not receiver_id or p["receiverId"] == receiver_id) and (not status or p["status"] == status)
+            ]
+            return sorted(out, key=lambda p: p["createdAt"], reverse=True)
+
+    def get_pledge(self, rid, pid):
+        with self._lock:
+            p = self.pledges.get(pid)
+            if not p or p["receiverId"] != rid:
+                raise NotFound("pledge not found")
+            return copy.deepcopy(p)
+
+    def settle_pledge(self, rid, pid, new_status):
+        """pledged -> received | released | expired, updating the need's counts."""
+        with self._lock:
+            p = self.pledges.get(pid)
+            if not p or p["receiverId"] != rid:
+                raise NotFound("pledge not found")
+            if p["status"] != "pledged":
+                raise Conflict(f"This pledge is already {p['status']}.")
+            n = self.needs[p["needId"]]
+            n["pledged"] -= p["qty"]
+            if new_status == "received":
+                n["received"] += p["qty"]
+            else:
+                n["remaining"] += p["qty"]
+            n["status"] = _need_status(n)
+            n["updatedAt"] = now_ts()
+            p["status"] = new_status
+            p["settledAt"] = now_ts()
+            return copy.deepcopy(p), copy.deepcopy(n)
+
+
+# ---------------------------------------------------------------- dynamodb
+
+
+def _clean(item):
+    """DynamoDB returns Decimals; turn them back into int/float and drop key fields."""
+    out = {}
+    for k, v in item.items():
+        if k in ("PK", "SK", "GSI1PK", "GSI1SK", "type"):
+            continue
+        if isinstance(v, Decimal):
+            v = int(v) if v == v.to_integral_value() else float(v)
+        out[k] = v
+    return out
+
+
+def _dec(item):
+    return {k: (Decimal(str(v)) if isinstance(v, float) else v) for k, v in item.items()}
+
+
+class DynamoStore:
+    def __init__(self, table_name, client=None, resource=None):
+        import boto3
+        from boto3.dynamodb.types import TypeSerializer
+
+        self.resource = resource or boto3.resource("dynamodb")
+        self.client = client or self.resource.meta.client
+        self.table = self.resource.Table(table_name)
+        self.name = table_name
+        self.ser = TypeSerializer()
+
+    def _av(self, item):
+        return {k: self.ser.serialize(v) for k, v in _dec(item).items()}
+
+    # homes
+    def put_receiver(self, r):
+        self.table.put_item(Item=_dec({"PK": f"RECEIVER#{r['receiverId']}", "SK": "META", "type": "receiver",
+                                       "GSI1PK": "RECEIVERS", "GSI1SK": r["city"], **r}))
+        return r
+
+    def list_receivers(self, city=None):
+        from boto3.dynamodb.conditions import Key
+
+        cond = Key("GSI1PK").eq("RECEIVERS")
+        if city:
+            cond = cond & Key("GSI1SK").eq(city)
+        items = self._query(IndexName="GSI1", KeyConditionExpression=cond)
+        return [_clean(i) for i in items]
+
+    def get_receiver(self, rid):
+        item = self.table.get_item(Key={"PK": f"RECEIVER#{rid}", "SK": "META"}).get("Item")
+        if not item:
+            raise NotFound("home not found")
+        return _clean(item)
+
+    # needs
+    def put_need(self, n):
+        self.table.put_item(Item=_dec({"PK": f"RECEIVER#{n['receiverId']}", "SK": f"NEED#{n['needId']}",
+                                       "type": "need", "GSI1PK": f"CITY#{n['city']}",
+                                       "GSI1SK": f"NEED#{n['createdAt']:012d}#{n['needId']}", **n}))
+        return n
+
+    def list_needs(self, city=None, receiver_id=None):
+        from boto3.dynamodb.conditions import Key
+
+        if receiver_id:
+            items = self._query(KeyConditionExpression=Key("PK").eq(f"RECEIVER#{receiver_id}")
+                                & Key("SK").begins_with("NEED#"))
+        elif city:
+            items = self._query(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"CITY#{city}"),
+                                ScanIndexForward=False)
+        else:
+            items = []
+            for c in {r["city"] for r in self.list_receivers()}:
+                items += self._query(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"CITY#{c}"))
+        needs = [_clean(i) for i in items]
+        if city:
+            needs = [n for n in needs if n["city"] == city]
+        return sorted(needs, key=lambda n: n["createdAt"], reverse=True)
+
+    def get_need(self, rid, nid):
+        item = self.table.get_item(Key={"PK": f"RECEIVER#{rid}", "SK": f"NEED#{nid}"}).get("Item")
+        if not item:
+            raise NotFound("need not found")
+        return _clean(item)
+
+    # pledges
+    def create_pledge(self, p):
+        need_key = {"PK": {"S": f"RECEIVER#{p['receiverId']}"}, "SK": {"S": f"NEED#{p['needId']}"}}
+        item = {"PK": f"RECEIVER#{p['receiverId']}", "SK": f"PLEDGE#{p['pledgeId']}", "type": "pledge",
+                "GSI1PK": "PLEDGES#pledged", "GSI1SK": f"{p['slotEnd']:012d}#{p['pledgeId']}", **p}
+        try:
+            self.client.transact_write_items(TransactItems=[
+                {"Update": {
+                    "TableName": self.name, "Key": need_key,
+                    "UpdateExpression": "SET remaining = remaining - :q, pledged = pledged + :q, updatedAt = :t",
+                    "ConditionExpression": "attribute_exists(PK) AND #s = :open AND remaining >= :q",
+                    "ExpressionAttributeNames": {"#s": "status"},
+                    "ExpressionAttributeValues": {":q": {"N": str(p["qty"])}, ":open": {"S": "open"},
+                                                  ":t": {"N": str(now_ts())}},
+                }},
+                {"Put": {"TableName": self.name, "Item": self._av(item),
+                         "ConditionExpression": "attribute_not_exists(PK)"}},
+            ])
+        except self.client.exceptions.TransactionCanceledException:
+            try:
+                n = self.get_need(p["receiverId"], p["needId"])
+            except NotFound:
+                raise
+            raise Conflict("Someone pledged first. Fewer pieces are still needed.", n["remaining"])
+        return p, self.get_need(p["receiverId"], p["needId"])
+
+    def list_pledges(self, receiver_id=None, status=None):
+        from boto3.dynamodb.conditions import Key
+
+        if receiver_id:
+            items = self._query(KeyConditionExpression=Key("PK").eq(f"RECEIVER#{receiver_id}")
+                                & Key("SK").begins_with("PLEDGE#"))
+        else:
+            items = self._query(IndexName="GSI1", KeyConditionExpression=Key("GSI1PK").eq(f"PLEDGES#{status or 'pledged'}"))
+        out = [_clean(i) for i in items]
+        if status:
+            out = [p for p in out if p["status"] == status]
+        return sorted(out, key=lambda p: p["createdAt"], reverse=True)
+
+    def get_pledge(self, rid, pid):
+        item = self.table.get_item(Key={"PK": f"RECEIVER#{rid}", "SK": f"PLEDGE#{pid}"}).get("Item")
+        if not item:
+            raise NotFound("pledge not found")
+        return _clean(item)
+
+    def settle_pledge(self, rid, pid, new_status):
+        p = self.get_pledge(rid, pid)
+        if p["status"] != "pledged":
+            raise Conflict(f"This pledge is already {p['status']}.")
+        q = {"N": str(p["qty"])}
+        if new_status == "received":
+            need_update = "SET pledged = pledged - :q, received = received + :q, updatedAt = :t"
+        else:
+            need_update = "SET pledged = pledged - :q, remaining = remaining + :q, updatedAt = :t"
+        t = {"N": str(now_ts())}
+        try:
+            self.client.transact_write_items(TransactItems=[
+                {"Update": {
+                    "TableName": self.name,
+                    "Key": {"PK": {"S": f"RECEIVER#{rid}"}, "SK": {"S": f"PLEDGE#{pid}"}},
+                    "UpdateExpression": "SET #s = :new, settledAt = :t, GSI1PK = :g",
+                    "ConditionExpression": "#s = :pledged",
+                    "ExpressionAttributeNames": {"#s": "status"},
+                    "ExpressionAttributeValues": {":new": {"S": new_status}, ":pledged": {"S": "pledged"},
+                                                  ":t": t, ":g": {"S": f"PLEDGES#{new_status}"}},
+                }},
+                {"Update": {
+                    "TableName": self.name,
+                    "Key": {"PK": {"S": f"RECEIVER#{rid}"}, "SK": {"S": f"NEED#{p['needId']}"}},
+                    "UpdateExpression": need_update,
+                    "ExpressionAttributeValues": {":q": q, ":t": t},
+                }},
+            ])
+        except self.client.exceptions.TransactionCanceledException:
+            raise Conflict("This pledge changed in the meantime. Refresh and try again.")
+        n = self.get_need(rid, p["needId"])
+        status = _need_status(n)
+        if status != n.get("status"):
+            self.table.update_item(Key={"PK": f"RECEIVER#{rid}", "SK": f"NEED#{p['needId']}"},
+                                   UpdateExpression="SET #s = :s", ExpressionAttributeNames={"#s": "status"},
+                                   ExpressionAttributeValues={":s": status})
+            n["status"] = status
+        p["status"] = new_status
+        return p, n
+
+    def _query(self, **kw):
+        items, resp = [], self.table.query(**kw)
+        items += resp.get("Items", [])
+        while "LastEvaluatedKey" in resp:
+            resp = self.table.query(ExclusiveStartKey=resp["LastEvaluatedKey"], **kw)
+            items += resp.get("Items", [])
+        return items

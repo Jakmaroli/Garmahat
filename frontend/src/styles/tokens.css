@@ -1,0 +1,79 @@
+/* Hallmark · theme: loom (deal: manual) · colourway: ecru · shape: app screen · genre: editorial · v2.0.0
+ * critique: a ledger, not a feed. Every home is a ruled row of what it still needs, set as figures; indigo only marks the action.
+ * built on: Astryx (chocolate theme as the base, re-tokened to Loom below) */
+
+/* Loom tokens (Hallmark). Every colour and font in the app goes through these. */
+:root {
+  --color-paper: oklch(95.5% 0.014 85);
+  --color-paper-2: oklch(92% 0.022 84);
+  --color-paper-3: oklch(85% 0.032 80);
+  --color-ink: oklch(21% 0.012 60);
+  --color-ink-2: oklch(31% 0.012 60);
+  --color-muted: oklch(46% 0.014 62);
+  --color-rule: oklch(83% 0.022 84);
+  --color-rule-ink: oklch(21% 0.012 60);
+  --color-indigo: oklch(34% 0.115 267);
+  --color-indigo-2: oklch(43% 0.125 267);
+  --color-indigo-ink: oklch(95.5% 0.014 85);
+  --color-focus: oklch(43% 0.15 267);
+  /* State colours, used only for state: received (done), pledged (on its way), urgent. */
+  --color-done: oklch(45% 0.09 150);
+  --color-pledged: oklch(62% 0.11 75);
+  --color-urgent: oklch(48% 0.15 28);
+
+  --font-display: "Libre Caslon Display", "Libre Caslon Text", ui-serif, Georgia, serif;
+  --font-body: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-figure: "DM Mono", ui-monospace, monospace;
+
+  --rule-hair: 1px;
+  --rule-ink: 2px;
+  --dur-short: 140ms;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --measure: 72rem;
+}
+
+/* Map Loom onto Astryx's semantic tokens so every Astryx component speaks Loom. */
+[data-astryx-theme] {
+  color-scheme: light;
+  --font-family-body: var(--font-body);
+  --font-family-heading: var(--font-display);
+  --font-family-code: var(--font-figure);
+
+  --color-background-body: var(--color-paper);
+  --color-background-surface: var(--color-paper);
+  --color-background-card: var(--color-paper);
+  --color-background-popover: var(--color-paper);
+  --color-background-muted: var(--color-paper-2);
+  --color-background-gray: var(--color-paper-2);
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-muted);
+  --color-icon-primary: var(--color-ink);
+  --color-icon-secondary: var(--color-muted);
+  --color-border: var(--color-rule);
+  --color-border-control: var(--color-rule);
+  --color-border-emphasized: var(--color-rule-ink);
+
+  --color-accent: var(--color-indigo);
+  --color-accent-muted: color-mix(in oklab, var(--color-indigo) 10%, transparent);
+  --color-on-accent: var(--color-indigo-ink);
+  --color-text-accent: var(--color-indigo);
+  --color-icon-accent: var(--color-indigo);
+
+  --color-success: var(--color-done);
+  --color-text-success: var(--color-done);
+  --color-warning: var(--color-pledged);
+  --color-error: var(--color-urgent);
+  --color-text-error: var(--color-urgent);
+
+  --radius-element: 0;
+  --radius-container: 0;
+  --radius-inner: 0;
+  --radius-page: 0;
+  --shadow-low: none;
+  --shadow-med: none;
+
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  min-height: 100vh;
+}
