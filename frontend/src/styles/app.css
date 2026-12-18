@@ -75,7 +75,12 @@ h3, h4 { font-family: var(--font-body); font-weight: 500; line-height: 1.25; }
 
 /* Audit fixes, applied app-wide */
 html { scroll-padding-top: 4.5rem; }
-[data-astryx-theme] .astryx-button { border-radius: 0; --_button-radius: 0; }
+[data-astryx-theme] .astryx-button { border-radius: var(--radius-pill); --_button-radius: var(--radius-pill); transition: box-shadow var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out), filter var(--dur-short) var(--ease-out); }
+[data-astryx-theme] .astryx-button:hover { transform: translateY(-1px); box-shadow: var(--elev-2); }
+[data-astryx-theme] .astryx-button:active { transform: translateY(0); box-shadow: var(--elev-1); }
+@media (prefers-reduced-motion: reduce) {
+  [data-astryx-theme] .astryx-button:hover { transform: none; }
+}
 .block-indigo { --color-text-primary: var(--color-indigo-ink); --color-text-secondary: color-mix(in oklab, var(--color-indigo-ink) 80%, transparent); }
 .block-ink { --color-text-primary: var(--color-paper); --color-text-secondary: color-mix(in oklab, var(--color-paper) 78%, transparent); }
 .astryx-dialog-header h2:focus-visible, [role="dialog"] h2:focus-visible { outline: none; }
