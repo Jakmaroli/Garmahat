@@ -104,12 +104,18 @@
 .lsec + .lsec { padding-top: 1rem; }
 .lsec__title { margin: 0; font-size: clamp(2.4rem, 8vw, 4.25rem); max-width: 16ch; text-wrap: balance; }
 
-/* How it works: three ruled steps, each with its object. */
-.steps { list-style: none; margin: 0; padding: 0; border-top: var(--rule-ink) solid var(--color-rule-ink); }
+/* How it works: three steps, each a paper card that lifts on hover. */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
 .step {
-  display: grid; gap: 0.9rem; padding-block: 1.25rem;
-  border-bottom: var(--rule-hair) solid var(--color-rule);
+  display: grid; gap: 0.9rem; padding: 1.4rem 1.5rem;
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-left: 3px solid var(--color-indigo);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+  transition: box-shadow var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
 }
+.step:hover { box-shadow: var(--elev-3); transform: translateY(-3px); }
 .step__text { margin: 0; font-size: 1.125rem; line-height: 1.45; max-width: 40ch; }
 .step__object { display: grid; gap: 0.6rem; align-content: center; justify-items: start; }
 .step__object--need { grid-template-columns: minmax(0, 1fr) auto; align-items: end; width: 100%; max-width: 20rem; justify-items: stretch; }
@@ -128,8 +134,18 @@
 }
 
 /* Who it's for */
-.who { display: grid; gap: 2rem; }
-.who__col { display: grid; gap: 0.6rem; align-content: start; justify-items: start; border-top: var(--rule-ink) solid var(--color-rule-ink); padding-top: 1rem; }
+.who { display: grid; gap: 1rem; }
+.who__col {
+  display: grid; gap: 0.6rem; align-content: start; justify-items: start;
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-top: 3px solid var(--color-indigo);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-1);
+  padding: 1.5rem;
+  transition: box-shadow var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out);
+}
+.who__col:hover { box-shadow: var(--elev-3); transform: translateY(-3px); }
 .who__col h3 { margin: 0; font-size: 1.25rem; font-weight: 500; }
 .who__col p { margin: 0; font-size: 1.0625rem; max-width: 42ch; }
 .who__col .lk { margin-top: 0.1rem; }
