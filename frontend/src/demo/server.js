@@ -14,6 +14,7 @@ import { LOCALITIES, geocode, localityPoint } from './catalog.js';
 import { match } from './matching.js';
 import { Conflict, MemoryStore, NotFound } from './store.js';
 import { parseDonation, parseNeeds } from './parse.js';
+import { createForecast } from './weather.js';
 import {
   PyValueError, W, compareDigest, hashKey, isPlainObject, newId, nowTs, pledgeCode, pyFloat, pyInt, pyLen,
   tokenUrlsafe, truthy, uuidHex,
@@ -283,7 +284,8 @@ export function runExpiry(store, now = nowTs()) {
 
 // ------------------------------------------------------------------ the API
 
-export function createDemoApi({ store = new MemoryStore(), photos = new PhotoStore(), adminKey = DEMO_ADMIN_KEY } = {}) {
+export function createDemoApi({ store = new MemoryStore(), photos = new PhotoStore(), adminKey = DEMO_ADMIN_KEY,
+  forecast = createForecast() } = {}) {
   const homePledge = (p) => {
     const out = { ...p };
     delete out.code; // only the donor holds the code, so a code at handover proves the donor was there
@@ -385,6 +387,7 @@ export function createDemoApi({ store = new MemoryStore(), photos = new PhotoSto
           pledges.filter((p) => homeCity[p.receiverId] === c));
       }
       Object.assign(out, { piecesStillNeeded: out.stillNeeded, piecesPledged: out.pledged, piecesReceived: out.received });
+      out.tonight = forecast.view();
       return [200, out];
     },
 
