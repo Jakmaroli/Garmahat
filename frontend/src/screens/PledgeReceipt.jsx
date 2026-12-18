@@ -9,6 +9,8 @@ import { api } from '../lib/api';
 import { usePolling } from '../lib/usePolling';
 import { CONDITION, RECEIVER_TYPE } from '../lib/labels';
 import { findMyPledge, saveMyPledge, piecesLabel, slotText, dateText, timeText } from '../lib/myPledges';
+import { dropoffHoursText } from '../lib/hours';
+import Directions from '../components/Directions';
 import './PledgeReceipt.css';
 
 const EASE = [0.16, 1, 0.3, 1];
@@ -138,6 +140,16 @@ export default function PledgeReceipt({ receiverId, pledgeId, code: codeFromUrl 
             <p className="pr__muted">{RECEIVER_TYPE[receiver.type] || 'Home'}{receiver.locality ? ` in ${receiver.locality}` : ''}{receiver.city ? `, ${receiver.city}` : ''}</p>
             {receiver.address && pledge.handover !== 'pickup' ? <p>{receiver.address}</p> : null}
             <p className="pr__muted">{receiver.verified ? 'Verified by Garmahat.' : 'Not verified yet.'}{receiver.darpanId ? ` NGO Darpan ID ${receiver.darpanId}.` : ''}</p>
+            {status === 'pledged' ? (
+              <>
+                <Directions home={receiver} handover={pledge.handover} />
+                {receiver.phone ? (
+                  <a className="dirlink" href={`tel:${receiver.phone.replace(/[^\d+]/g, '')}`}>
+                    Call {receiver.name || 'the home'} on {receiver.phone}
+                  </a>
+                ) : null}
+              </>
+            ) : null}
           </aside>
         )}
       </div>
@@ -163,6 +175,8 @@ function Timeline({ pledge, receipt, receiver, cancelledHere }) {
       key: 'due',
       title: s === 'pledged' ? (pickup ? 'Pickup due' : 'Drop-off due') : (pickup ? 'Pickup slot' : 'Drop-off slot'),
       detail: slotText(pledge.slotStart, pledge.slotEnd),
+      hours: s === 'pledged' && !pickup && dropoffHoursText(receiver.dropoffHours)
+        ? `${receiver.name || 'The home'} takes drop-offs ${dropoffHoursText(receiver.dropoffHours)}.` : null,
       note: slotPassed ? `The slot has passed. If ${receiver.name || 'the home'} doesn't confirm it within 24 hours of the slot, the pledge ends and the pieces go back on the board.`
         : s === 'pledged' && pickup ? `${receiver.name || 'The home'} will call you to arrange pickup.` : null,
       state: s === 'pledged' ? 'now' : 'done',
@@ -183,6 +197,7 @@ function Timeline({ pledge, receipt, receiver, cancelledHere }) {
           <div>
             <div className="pr__step-title">{st.title}</div>
             {st.detail ? <div className="pr__step-detail">{st.detail}</div> : null}
+            {st.hours ? <div className="pr__step-detail">{st.hours}</div> : null}
             {st.note ? <p className="pr__step-note">{st.note}</p> : null}
           </div>
         </li>
