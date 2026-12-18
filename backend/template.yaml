@@ -20,6 +20,12 @@ Parameters:
       Bedrock model or inference profile ID used by the AI parsers, e.g.
       in.anthropic.claude-haiku-4-5-20251001-v1:0 (India geography, stays in ap-south-1/ap-south-2).
       Empty turns AI off and the rule-based parser is used.
+  ColdAtOrBelowC:
+    Type: String
+    Default: "16"
+    Description: >
+      A night is shown as cold when the forecast low is at or below this many degrees Celsius.
+      The number and the threshold are both shown in the app, so a reader can judge it.
   AdminKey:
     Type: String
     Default: ""
@@ -174,6 +180,7 @@ Resources:
           BEDROCK_MODEL_ID: !Ref BedrockModelId
           ADMIN_KEY: !Ref AdminKey
           ALLOW_ORIGIN: !Ref AllowedOrigin
+          COLD_AT_OR_BELOW_C: !Ref ColdAtOrBelowC
           SEED: "0"
       Policies:
         - DynamoDBCrudPolicy:
@@ -257,6 +264,38 @@ Resources:
       LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-expire"
       RetentionInDays: 14
 
+  WeatherFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: >
+        Nightly - stores tonight's forecast low per city from Open-Meteo (a free, keyless
+        forecast API). The app shows only these real numbers, and nothing if they are stale.
+      Handler: weather_handler.handler
+      LoggingConfig:
+        LogGroup: !Ref WeatherFunctionLogs
+      Timeout: 60
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          COLD_AT_OR_BELOW_C: !Ref ColdAtOrBelowC
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+      Events:
+        EveryEvening:
+          Type: Schedule
+          Properties:
+            # 17:30 IST (12:00 UTC): after the day's forecast is settled, before the evening demo.
+            Schedule: cron(0 12 * * ? *)
+            Description: Store tonight's forecast low for each Garmahat city
+            Enabled: true
+
+  WeatherFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-weather"
+      RetentionInDays: 14
+
   SeedFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -285,13 +324,15 @@ Resources:
     Type: AWS::Location::APIKey
     Properties:
       KeyName: !Sub "${AWS::StackName}-web-maps"
-      Description: Browser key for the Garmahat needs map (Maps v2 tiles only)
+      Description: Browser key for the Garmahat needs map (Maps v2 only; no places, routes or data)
       NoExpiry: true
       ForceUpdate: true
       ForceDelete: true
       Restrictions:
         AllowActions:
-          - geo-maps:GetTile
+          # geo-maps has only two actions (GetTile, GetStaticMap). AWS doesn't say which one covers the
+          # style descriptor, glyphs and sprites MapLibre loads, so allow both: a blank map is the risk.
+          - geo-maps:*
         AllowResources:
           - !Sub "arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default"
         AllowReferers: !If
@@ -321,3 +362,6 @@ Outputs:
   SeedCommand:
     Description: Run once to load the fictional sample homes for the demo
     Value: !Sub "sam remote invoke SeedFunction --stack-name ${AWS::StackName} --region ${AWS::Region}"
+  WeatherCommand:
+    Description: Run to fetch tonight's forecast now, instead of waiting for the nightly schedule
+    Value: !Sub "sam remote invoke WeatherFunction --stack-name ${AWS::StackName} --region ${AWS::Region}"
