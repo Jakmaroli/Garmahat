@@ -25,13 +25,12 @@
 .picked__meta { color: var(--color-muted); font-size: 0.9375rem; }
 .picked__change { justify-self: start; margin-top: 0.4rem; background: none; border-top: 0; border-left: 0; border-right: 0; font: inherit; font-weight: 500; cursor: pointer; padding: 0 0 1px; min-height: 2rem; }
 
-.signin__side { display: grid; gap: 0; align-content: start; }
-.signin__side section { display: grid; gap: 0.6rem; justify-items: start; padding-block: 1.25rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
-.signin__side section:first-child { padding-top: 0; }
+.signin__side { display: grid; gap: 1rem; align-content: start; }
+.signin__side section { display: grid; gap: 0.6rem; justify-items: start; padding: 1.25rem; background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); border-left: 3px solid var(--color-indigo); border-radius: var(--radius-card); box-shadow: var(--elev-1); transition: box-shadow var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
+.signin__side section:hover { box-shadow: var(--elev-2); transform: translateY(-2px); }
 .signin__side h2 { font-size: 2rem; margin: 0; }
 .signin__side p { margin: 0; color: var(--color-ink-2); max-width: 26rem; }
 
 @media (min-width: 52rem) {
   .signin__grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 4rem; }
-  .signin__side { border-left: var(--rule-hair) solid var(--color-rule); padding-left: 2.5rem; }
 }
