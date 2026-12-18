@@ -1,7 +1,7 @@
 """HTTP API for Garmahat. One Lambda behind an API Gateway HTTP API (payload v2.0).
 
 Run locally with ../local_server.py (same handler, in-memory store).
-Routes are listed in docs/API.md.
+Routes are listed in docs/SPEC.md.
 """
 import base64
 import hashlib
@@ -15,6 +15,7 @@ import time
 import catalog
 import geo
 import matching
+import photos
 from store import Conflict, MemoryStore, NotFound, new_id, now_ts, pledge_code
 
 _STORE = None
@@ -51,16 +52,29 @@ class HttpError(Exception):
         self.status, self.message, self.extra = status, message, extra
 
 
+def _cors():
+    return {
+        "access-control-allow-origin": os.environ.get("ALLOW_ORIGIN", "*"),
+        "access-control-allow-headers": "content-type,x-home-key,x-admin-key",
+        "access-control-allow-methods": "GET,POST,PATCH,PUT,OPTIONS",
+    }
+
+
 def resp(status, body):
     return {
         "statusCode": status,
-        "headers": {
-            "content-type": "application/json",
-            "access-control-allow-origin": os.environ.get("ALLOW_ORIGIN", "*"),
-            "access-control-allow-headers": "content-type,x-home-key",
-            "access-control-allow-methods": "GET,POST,PATCH,OPTIONS",
-        },
+        "headers": {"content-type": "application/json", **_cors()},
         "body": json.dumps(body),
+    }
+
+
+def resp_binary(status, data, content_type, cache="private, max-age=3600"):
+    """Binary body for API Gateway HTTP API / local_server: base64 + isBase64Encoded."""
+    return {
+        "statusCode": status,
+        "headers": {"content-type": content_type, "cache-control": cache, **_cors()},
+        "body": base64.b64encode(data).decode("ascii"),
+        "isBase64Encoded": True,
     }
 
 
@@ -69,13 +83,63 @@ def hash_key(key):
 
 
 def public_receiver(r):
-    return {k: v for k, v in r.items() if k not in ("keyHash", "phone")}
+    out = {k: v for k, v in r.items() if k not in ("keyHash", "phone")}
+    out["verified"] = bool(r.get("verified"))
+    out["darpanId"] = r.get("darpanId") or None
+    return out
 
 
 def public_pledge(p):
     """What a donor (with the code) or a public page may see."""
-    hidden = {"donorPhone", "pickupAddress"}
-    return {k: v for k, v in p.items() if k not in hidden}
+    hidden = {"donorPhone", "pickupAddress", "photoKey"}
+    out = {k: v for k, v in p.items() if k not in hidden}
+    out["hasPhoto"] = bool(p.get("photoKey"))
+    return out
+
+
+def home_pledge(p):
+    """A pledge as the home sees it (everything, plus a photo link when there is one)."""
+    out = dict(p)
+    if p.get("photoKey"):
+        out["photoUrl"] = photos.read_url(p["photoKey"])
+    return out
+
+
+def receipt_for(p, home):
+    """Proof of delivery. Only for pledges the home has confirmed as received."""
+    if p.get("status") != "received":
+        return None
+    out = {
+        "pledgeId": p["pledgeId"], "code": p["code"], "donorName": p.get("donorName"),
+        "receivedAt": p.get("receivedAt") or p.get("settledAt"),
+        "homeName": home.get("name") or p.get("homeName"), "homeVerified": bool(home.get("verified")),
+        "city": home.get("city"), "locality": home.get("locality"),
+        "qty": p["qty"], "category": p["category"], "group": p["group"], "size": p["size"],
+        "condition": p.get("condition"),
+    }
+    if home.get("darpanId"):
+        out["darpanId"] = home["darpanId"]
+    if p.get("photoKey"):
+        url = photos.read_url(p["photoKey"])
+        if url:
+            out["photoUrl"] = url
+    return out
+
+
+DARPAN_RE = re.compile(r"^[A-Z]{2}/\d{4}/\d{7}$")
+
+
+def clean_darpan(v):
+    """NGO Darpan unique ID, e.g. KA/2019/0123456. Accepts spaces, '-' or '\\' as separators."""
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return None
+    if not isinstance(v, str) or len(v) > 40:
+        raise HttpError(400, "Enter the NGO Darpan ID like KA/2019/0123456.")
+    norm = re.sub(r"\s*[/\\-]\s*", "/", v.strip().upper())
+    norm = re.sub(r"\s+", "", norm)
+    if not DARPAN_RE.match(norm):
+        raise HttpError(400, "Enter the NGO Darpan ID like KA/2019/0123456.")
+    return norm
 
 
 def _str(body, key, required=True, max_len=200):
@@ -196,6 +260,7 @@ def r_create_receiver(store, event, body, params):
     if not PHONE_RE.match(phone):
         raise HttpError(400, "Enter a 10 digit phone number.")
     about = _str(body, "about", required=False, max_len=300) or ""
+    darpan_id = clean_darpan(body.get("darpanId"))
     hours = body.get("dropoffHours") or {}
     days = hours.get("days") or ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     if not isinstance(days, list) or not all(d in DAYS for d in days):
@@ -222,7 +287,7 @@ def r_create_receiver(store, event, body, params):
         "receiverId": new_id("home"), "name": name, "type": rtype, "city": city, "locality": locality,
         "address": address, "phone": phone, "about": about, "lat": point[0], "lng": point[1],
         "dropoffHours": {"days": days, "from": start, "to": end},
-        "verified": False, "createdAt": now_ts(), "keyHash": hash_key(key),
+        "darpanId": darpan_id, "verified": False, "createdAt": now_ts(), "keyHash": hash_key(key),
     }
     store.put_receiver(r)
     return 201, {"receiver": public_receiver(r), "homeKey": key}
@@ -296,13 +361,11 @@ def r_create_needs_bulk(store, event, body, params):
 
 def r_update_need(store, event, body, params):
     check_home_key(event, store, params["rid"])
-    need = store.get_need(params["rid"], params["nid"])
     status = _choice(body, "status", ["open", "closed"])
-    if need["status"] == "fulfilled":
-        raise HttpError(409, "This need is already fulfilled.")
-    need["status"] = status
-    need["updatedAt"] = now_ts()
-    store.put_need(need)
+    try:
+        need = store.set_need_status(params["rid"], params["nid"], status)
+    except Conflict as e:
+        raise HttpError(409, str(e))
     return 200, need
 
 
@@ -335,6 +398,8 @@ def r_create_pledge(store, event, body, params):
     nid = _str(body, "needId")
     need = store.get_need(rid, nid)
     home = store.get_receiver(rid)
+    if need["status"] != "open":
+        raise HttpError(409, "This home has closed this need. 0 left.", remaining=0)
     qty = _int(body, "qty", 1, 200)
     condition = _choice(body, "condition", catalog.CONDITIONS, "gently_used")
     donor_name = _str(body, "donorName", max_len=60)
@@ -364,18 +429,62 @@ def r_create_pledge(store, event, body, params):
     return 201, {"pledge": public_pledge(pledge), "need": need}
 
 
+def _norm_code(code):
+    code = (code or "").strip().upper().replace(" ", "") if isinstance(code, str) else ""
+    if code and not code.startswith("WM-"):
+        code = "WM-" + code
+    return code
+
+
 def _donor_pledge(store, params, code):
     p = store.get_pledge(params["rid"], params["pid"])
-    if not code or not hmac.compare_digest(code.upper(), p["code"]):
+    code = _norm_code(code)
+    if not code or not hmac.compare_digest(code, p["code"]):
         raise HttpError(403, "That pledge code doesn't match.")
     return p
+
+
+def _donor_view(p, home):
+    out = {"pledge": public_pledge(p), "receiver": public_receiver(home)}
+    receipt = receipt_for(p, home)
+    if receipt:
+        out["receipt"] = receipt
+    return out
 
 
 def r_get_pledge(store, event, body, params):
     code = (event.get("queryStringParameters") or {}).get("code", "")
     p = _donor_pledge(store, params, code)
     home = store.get_receiver(params["rid"])
-    return 200, {"pledge": public_pledge(p), "receiver": public_receiver(home)}
+    return 200, _donor_view(p, home)
+
+
+def r_lookup_pledges(store, event, body, params):
+    """Donor's "My pledges" without an account: the browser keeps (rid, pid, code)
+    triples in localStorage and sends them here. Invalid ones are skipped silently."""
+    items = body.get("items")
+    if not isinstance(items, list):
+        raise HttpError(400, "'items' must be a list of {receiverId, pledgeId, code}")
+    if len(items) > 50:
+        raise HttpError(400, "Send at most 50 pledges at a time.")
+    homes, seen, out = {}, set(), []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        rid, pid = it.get("receiverId"), it.get("pledgeId")
+        if not (isinstance(rid, str) and isinstance(pid, str) and ID_RE.match(rid) and ID_RE.match(pid)):
+            continue
+        if (rid, pid) in seen:
+            continue
+        seen.add((rid, pid))
+        try:
+            p = _donor_pledge(store, {"rid": rid, "pid": pid}, it.get("code"))
+            if rid not in homes:
+                homes[rid] = store.get_receiver(rid)
+        except (HttpError, NotFound):
+            continue
+        out.append(_donor_view(p, homes[rid]))
+    return 200, {"items": out}
 
 
 def r_donor_cancel(store, event, body, params):
@@ -390,20 +499,44 @@ def r_donor_cancel(store, event, body, params):
 def r_home_pledges(store, event, body, params):
     check_home_key(event, store, params["rid"])
     status = (event.get("queryStringParameters") or {}).get("status")
-    return 200, store.list_pledges(receiver_id=params["rid"], status=status)
+    return 200, [home_pledge(p) for p in store.list_pledges(receiver_id=params["rid"], status=status)]
 
 
-def _settle(store, rid, pid, status):
+def _settle(store, rid, pid, status, extra=None):
     try:
-        p, need = store.settle_pledge(rid, pid, status)
+        p, need = store.settle_pledge(rid, pid, status, extra)
     except Conflict as e:
         raise HttpError(409, str(e))
-    return 200, {"pledge": p, "need": need}
+    return 200, {"pledge": home_pledge(p), "need": need}
+
+
+def _photo_extra(body, rid, pid):
+    """Optional handover photo for a receive: must be this pledge's key and actually uploaded."""
+    key = body.get("photoKey")
+    if key in (None, ""):
+        return None
+    if not photos.key_matches(key, rid, pid):
+        raise HttpError(400, "That photo doesn't belong to this pledge. Upload it again.")
+    if not photos.exists(key):
+        raise HttpError(400, "The photo upload didn't finish. Upload it again, or confirm without a photo.")
+    return {"photoKey": key}
+
+
+def r_photo_url(store, event, body, params):
+    check_home_key(event, store, params["rid"])
+    p = store.get_pledge(params["rid"], params["pid"])
+    if p["status"] != "pledged":
+        raise HttpError(409, f"This pledge is already {p['status']}.")
+    try:
+        return 200, photos.make_upload(params["rid"], params["pid"], body.get("contentType"))
+    except photos.PhotoError as e:
+        raise HttpError(e.status, str(e))
 
 
 def r_receive(store, event, body, params):
     check_home_key(event, store, params["rid"])
-    return _settle(store, params["rid"], params["pid"], "received")
+    extra = _photo_extra(body, params["rid"], params["pid"])
+    return _settle(store, params["rid"], params["pid"], "received", extra)
 
 
 def r_release(store, event, body, params):
@@ -413,13 +546,46 @@ def r_release(store, event, body, params):
 
 def r_receive_by_code(store, event, body, params):
     check_home_key(event, store, params["rid"])
-    code = (_str(body, "code", max_len=12) or "").upper().replace(" ", "")
-    if not code.startswith("WM-"):
-        code = "WM-" + code
+    code = _norm_code(_str(body, "code", max_len=12))
     for p in store.list_pledges(receiver_id=params["rid"], status="pledged"):
         if p["code"] == code:
-            return _settle(store, params["rid"], p["pledgeId"], "received")
+            extra = _photo_extra(body, params["rid"], p["pledgeId"])
+            return _settle(store, params["rid"], p["pledgeId"], "received", extra)
     raise HttpError(404, f"No open pledge with code {code} at this home.")
+
+
+def r_admin_verify(store, event, body, params):
+    """Set or clear a home's verified mark. Admin only; the route doesn't exist without ADMIN_KEY."""
+    admin_key = os.environ.get("ADMIN_KEY")
+    if not admin_key:
+        raise HttpError(404, f"No route for POST {event.get('rawPath', '')}")
+    given = (event.get("headers") or {}).get("x-admin-key", "")
+    if not given or not hmac.compare_digest(hash_key(given), hash_key(admin_key)):
+        raise HttpError(401, "Admin key is missing or wrong.")
+    verified = body.get("verified", True)
+    if not isinstance(verified, bool):
+        raise HttpError(400, "'verified' must be true or false")
+    store.get_receiver(params["rid"])
+    fields = {"verified": verified, "verifiedAt": now_ts() if verified else None}
+    return 200, {"receiver": public_receiver(store.update_receiver(params["rid"], fields))}
+
+
+def r_local_photo_put(store, event, raw, params):
+    if photos.bucket():
+        raise HttpError(404, f"No route for PUT {event.get('rawPath', '')}")
+    ctype = (event.get("headers") or {}).get("content-type")
+    try:
+        photos.put_local(params["key"], raw, ctype)
+    except photos.PhotoError as e:
+        raise HttpError(e.status, str(e))
+    return 200, {"ok": True, "photoKey": params["key"]}
+
+
+def r_local_photo_get(key):
+    hit = photos.get_local(key)
+    if not hit:
+        return resp(404, {"error": "Photo not found"})
+    return resp_binary(200, hit[1], hit[0])
 
 
 def r_ai_parse_needs(store, event, body, params):
@@ -444,6 +610,7 @@ def r_ai_parse_donation(store, event, body, params):
     return 200, ai.parse_donation(text=text, image_b64=image, media_type=media)
 
 
+ID_RE = re.compile(r"^[\w-]{1,64}$")
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
@@ -459,17 +626,21 @@ ROUTES = [
     ("POST", r"/api/receivers/(?P<rid>[\w-]+)/needs/bulk", r_create_needs_bulk),
     ("PATCH", r"/api/receivers/(?P<rid>[\w-]+)/needs/(?P<nid>[\w-]+)", r_update_need),
     ("GET", r"/api/receivers/(?P<rid>[\w-]+)/pledges", r_home_pledges),
+    ("POST", r"/api/receivers/(?P<rid>[\w-]+)/pledges/(?P<pid>[\w-]+)/photo-url", r_photo_url),
     ("POST", r"/api/receivers/(?P<rid>[\w-]+)/pledges/(?P<pid>[\w-]+)/receive", r_receive),
     ("POST", r"/api/receivers/(?P<rid>[\w-]+)/pledges/(?P<pid>[\w-]+)/release", r_release),
     ("POST", r"/api/receivers/(?P<rid>[\w-]+)/receive-by-code", r_receive_by_code),
     ("GET", r"/api/needs", r_list_needs),
     ("POST", r"/api/match", r_match),
     ("POST", r"/api/pledges", r_create_pledge),
+    ("POST", r"/api/pledges/lookup", r_lookup_pledges),
     ("GET", r"/api/pledges/(?P<rid>[\w-]+)/(?P<pid>[\w-]+)", r_get_pledge),
     ("POST", r"/api/pledges/(?P<rid>[\w-]+)/(?P<pid>[\w-]+)/cancel", r_donor_cancel),
     ("POST", r"/api/ai/parse-needs", r_ai_parse_needs),
     ("POST", r"/api/ai/parse-donation", r_ai_parse_donation),
+    ("POST", r"/api/admin/receivers/(?P<rid>[\w-]+)/verify", r_admin_verify),
 ]
+_PHOTO_PATH = re.compile(r"^/api/local-photos/(?P<key>photos/[\w-]+/[\w-]+/[0-9a-f]{32}\.(?:jpg|png|webp))$")
 _COMPILED = [(m, re.compile(f"^{p}/?$"), fn) for m, p, fn in ROUTES]
 
 
@@ -479,6 +650,8 @@ def handler(event, context=None):
     if method == "OPTIONS":
         return resp(204, {})
     event["headers"] = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    if path.startswith("/api/local-photos/"):
+        return _photo_handler(event, method, path)
     body = {}
     if event.get("body"):
         raw = event["body"]
@@ -501,3 +674,37 @@ def handler(event, context=None):
             except NotFound as e:
                 return resp(404, {"error": str(e)})
     return resp(404, {"error": f"No route for {method} {path}"})
+
+
+
+def _raw_body(event):
+    raw = event.get("body")
+    if not raw:
+        return b""
+    if event.get("isBase64Encoded"):
+        try:
+            return base64.b64decode(raw, validate=False)
+        except (ValueError, TypeError):
+            return b""
+    if isinstance(raw, bytes):
+        return raw
+    # A text body can only carry bytes losslessly as latin-1; send base64 for real uploads.
+    return raw.encode("latin-1", errors="replace")
+
+
+def _photo_handler(event, method, path):
+    """Local-only photo store (no PHOTO_BUCKET): PUT raw bytes, GET them back."""
+    hit = _PHOTO_PATH.match(path)
+    if not hit or photos.bucket() or method not in ("GET", "PUT"):
+        return resp(404, {"error": f"No route for {method} {path}"})
+    key = hit.group("key")
+    if method == "GET":
+        return r_local_photo_get(key)
+    raw = _raw_body(event)
+    if len(raw) > photos.MAX_BYTES:
+        return resp(413, {"error": "Photo is too large. Keep it under 3 MB."})
+    try:
+        status, out = r_local_photo_put(None, event, raw, {"key": key})
+        return resp(status, out)
+    except HttpError as e:
+        return resp(e.status, {"error": e.message, **e.extra})

@@ -48,6 +48,22 @@ def _need_status(need):
     return need.get("status", "open") if need.get("status") == "closed" else "open"
 
 
+SETTLED = ("received", "released", "expired")
+CLOSED_MSG = "This home has closed this need. 0 left."
+RACE_MSG = "Someone pledged first. Fewer pieces are still needed."
+# Fields settle_pledge may never overwrite through `extra`.
+_PROTECTED = {"pledgeId", "code", "receiverId", "needId", "qty", "status", "settledAt", "receivedAt",
+              "createdAt", "PK", "SK", "GSI1PK", "GSI1SK", "type"}
+
+
+def _check_extra(extra):
+    extra = dict(extra or {})
+    bad = _PROTECTED & set(extra)
+    if bad:
+        raise ValueError(f"settle_pledge cannot set {sorted(bad)}")
+    return extra
+
+
 # ---------------------------------------------------------------- memory
 
 
@@ -70,6 +86,13 @@ class MemoryStore:
         with self._lock:
             if rid not in self.receivers:
                 raise NotFound("home not found")
+            return copy.deepcopy(self.receivers[rid])
+
+    def update_receiver(self, rid, fields):
+        with self._lock:
+            if rid not in self.receivers:
+                raise NotFound("home not found")
+            self.receivers[rid].update(copy.deepcopy(fields))
             return copy.deepcopy(self.receivers[rid])
 
     # needs
@@ -96,14 +119,28 @@ class MemoryStore:
                 raise NotFound("need not found")
             return copy.deepcopy(n)
 
+    def set_need_status(self, rid, nid, status):
+        """open <-> closed without touching the counts (a fulfilled need stays fulfilled)."""
+        with self._lock:
+            n = self.needs.get(nid)
+            if not n or n["receiverId"] != rid:
+                raise NotFound("need not found")
+            if n["status"] == "fulfilled":
+                raise Conflict("This need is already fulfilled.")
+            n["status"] = status
+            n["updatedAt"] = now_ts()
+            return copy.deepcopy(n)
+
     # pledges
     def create_pledge(self, p):
         with self._lock:
             n = self.needs.get(p["needId"])
             if not n or n["receiverId"] != p["receiverId"]:
                 raise NotFound("need not found")
-            if n["status"] != "open" or n["remaining"] < p["qty"]:
-                raise Conflict("Someone pledged first. Fewer pieces are still needed.", n["remaining"])
+            if n["status"] != "open":
+                raise Conflict(CLOSED_MSG, 0)
+            if n["remaining"] < p["qty"]:
+                raise Conflict(RACE_MSG, n["remaining"])
             n["remaining"] -= p["qty"]
             n["pledged"] += p["qty"]
             n["updatedAt"] = now_ts()
@@ -125,8 +162,14 @@ class MemoryStore:
                 raise NotFound("pledge not found")
             return copy.deepcopy(p)
 
-    def settle_pledge(self, rid, pid, new_status):
-        """pledged -> received | released | expired, updating the need's counts."""
+    def settle_pledge(self, rid, pid, new_status, extra=None):
+        """pledged -> received | released | expired, updating the need's counts.
+
+        extra: optional fields saved on the pledge in the same step (e.g. photoKey).
+        """
+        if new_status not in SETTLED:
+            raise ValueError(new_status)
+        extra = _check_extra(extra)
         with self._lock:
             p = self.pledges.get(pid)
             if not p or p["receiverId"] != rid:
@@ -141,8 +184,12 @@ class MemoryStore:
                 n["remaining"] += p["qty"]
             n["status"] = _need_status(n)
             n["updatedAt"] = now_ts()
+            t = now_ts()
+            p.update(copy.deepcopy(extra))
             p["status"] = new_status
-            p["settledAt"] = now_ts()
+            p["settledAt"] = t
+            if new_status == "received":
+                p["receivedAt"] = t
             return copy.deepcopy(p), copy.deepcopy(n)
 
 
@@ -171,7 +218,11 @@ class DynamoStore:
         from boto3.dynamodb.types import TypeSerializer
 
         self.resource = resource or boto3.resource("dynamodb")
-        self.client = client or self.resource.meta.client
+        # transact_write_items takes typed attribute values ({"S": ...}), so it needs a
+        # low-level client. The resource's own client re-serialises every parameter
+        # (it would turn {"S": "x"} into a map and the key would no longer match).
+        self.client = client or boto3.client("dynamodb", region_name=self.resource.meta.client.meta.region_name)
+        self.rclient = self.resource.meta.client  # errors raised by self.table.* calls
         self.table = self.resource.Table(table_name)
         self.name = table_name
         self.ser = TypeSerializer()
@@ -199,6 +250,23 @@ class DynamoStore:
         if not item:
             raise NotFound("home not found")
         return _clean(item)
+
+    def update_receiver(self, rid, fields):
+        if not fields:
+            return self.get_receiver(rid)
+        names = {f"#f{i}": k for i, k in enumerate(fields)}
+        values = {f":v{i}": v for i, v in enumerate(_dec(fields).values())}
+        try:
+            out = self.table.update_item(
+                Key={"PK": f"RECEIVER#{rid}", "SK": "META"},
+                UpdateExpression="SET " + ", ".join(f"#f{i} = :v{i}" for i in range(len(fields))),
+                ConditionExpression="attribute_exists(PK)",
+                ExpressionAttributeNames=names, ExpressionAttributeValues=values,
+                ReturnValues="ALL_NEW",
+            )
+        except self.rclient.exceptions.ConditionalCheckFailedException:
+            raise NotFound("home not found")
+        return _clean(out["Attributes"])
 
     # needs
     def put_need(self, n):
@@ -231,6 +299,23 @@ class DynamoStore:
             raise NotFound("need not found")
         return _clean(item)
 
+    def set_need_status(self, rid, nid, status):
+        """open <-> closed without rewriting the counts, so a pledge landing at the same
+        moment is never lost (put_need would overwrite remaining/pledged)."""
+        try:
+            out = self.table.update_item(
+                Key={"PK": f"RECEIVER#{rid}", "SK": f"NEED#{nid}"},
+                UpdateExpression="SET #s = :s, updatedAt = :t",
+                ConditionExpression="attribute_exists(PK) AND #s <> :f",
+                ExpressionAttributeNames={"#s": "status"},
+                ExpressionAttributeValues={":s": status, ":f": "fulfilled", ":t": now_ts()},
+                ReturnValues="ALL_NEW",
+            )
+        except self.rclient.exceptions.ConditionalCheckFailedException:
+            self.get_need(rid, nid)  # raises NotFound if missing
+            raise Conflict("This need is already fulfilled.")
+        return _clean(out["Attributes"])
+
     # pledges
     def create_pledge(self, p):
         need_key = {"PK": {"S": f"RECEIVER#{p['receiverId']}"}, "SK": {"S": f"NEED#{p['needId']}"}}
@@ -254,7 +339,9 @@ class DynamoStore:
                 n = self.get_need(p["receiverId"], p["needId"])
             except NotFound:
                 raise
-            raise Conflict("Someone pledged first. Fewer pieces are still needed.", n["remaining"])
+            if n.get("status") != "open":
+                raise Conflict(CLOSED_MSG, 0)
+            raise Conflict(RACE_MSG, n["remaining"])
         return p, self.get_need(p["receiverId"], p["needId"])
 
     def list_pledges(self, receiver_id=None, status=None):
@@ -276,7 +363,12 @@ class DynamoStore:
             raise NotFound("pledge not found")
         return _clean(item)
 
-    def settle_pledge(self, rid, pid, new_status):
+    def settle_pledge(self, rid, pid, new_status, extra=None):
+        """Pledge status change and need counts in one transaction. `extra` fields
+        (e.g. photoKey) are written on the pledge inside the same transaction."""
+        if new_status not in SETTLED:
+            raise ValueError(new_status)
+        extra = _check_extra(extra)
         p = self.get_pledge(rid, pid)
         if p["status"] != "pledged":
             raise Conflict(f"This pledge is already {p['status']}.")
@@ -285,22 +377,33 @@ class DynamoStore:
             need_update = "SET pledged = pledged - :q, received = received + :q, updatedAt = :t"
         else:
             need_update = "SET pledged = pledged - :q, remaining = remaining + :q, updatedAt = :t"
-        t = {"N": str(now_ts())}
+        ts = now_ts()
+        t = {"N": str(ts)}
+        sets = ["#s = :new", "settledAt = :t", "GSI1PK = :g"]
+        names = {"#s": "status"}
+        values = {":new": {"S": new_status}, ":pledged": {"S": "pledged"}, ":t": t,
+                  ":g": {"S": f"PLEDGES#{new_status}"}}
+        if new_status == "received":
+            sets.append("receivedAt = :t")
+        for i, (k, v) in enumerate(extra.items()):
+            names[f"#x{i}"] = k
+            values[f":x{i}"] = self.ser.serialize(_dec({k: v})[k])
+            sets.append(f"#x{i} = :x{i}")
         try:
             self.client.transact_write_items(TransactItems=[
                 {"Update": {
                     "TableName": self.name,
                     "Key": {"PK": {"S": f"RECEIVER#{rid}"}, "SK": {"S": f"PLEDGE#{pid}"}},
-                    "UpdateExpression": "SET #s = :new, settledAt = :t, GSI1PK = :g",
+                    "UpdateExpression": "SET " + ", ".join(sets),
                     "ConditionExpression": "#s = :pledged",
-                    "ExpressionAttributeNames": {"#s": "status"},
-                    "ExpressionAttributeValues": {":new": {"S": new_status}, ":pledged": {"S": "pledged"},
-                                                  ":t": t, ":g": {"S": f"PLEDGES#{new_status}"}},
+                    "ExpressionAttributeNames": names,
+                    "ExpressionAttributeValues": values,
                 }},
                 {"Update": {
                     "TableName": self.name,
                     "Key": {"PK": {"S": f"RECEIVER#{rid}"}, "SK": {"S": f"NEED#{p['needId']}"}},
                     "UpdateExpression": need_update,
+                    "ConditionExpression": "attribute_exists(PK) AND pledged >= :q",
                     "ExpressionAttributeValues": {":q": q, ":t": t},
                 }},
             ])
@@ -309,11 +412,21 @@ class DynamoStore:
         n = self.get_need(rid, p["needId"])
         status = _need_status(n)
         if status != n.get("status"):
-            self.table.update_item(Key={"PK": f"RECEIVER#{rid}", "SK": f"NEED#{p['needId']}"},
-                                   UpdateExpression="SET #s = :s", ExpressionAttributeNames={"#s": "status"},
-                                   ExpressionAttributeValues={":s": status})
-            n["status"] = status
+            # Conditional on the status we just read, so a home closing the need at the
+            # same moment is not overwritten.
+            try:
+                self.table.update_item(Key={"PK": f"RECEIVER#{rid}", "SK": f"NEED#{p['needId']}"},
+                                       UpdateExpression="SET #s = :s", ConditionExpression="#s = :old",
+                                       ExpressionAttributeNames={"#s": "status"},
+                                       ExpressionAttributeValues={":s": status, ":old": n.get("status")})
+                n["status"] = status
+            except self.rclient.exceptions.ConditionalCheckFailedException:
+                n = self.get_need(rid, p["needId"])
+        p.update(extra)
         p["status"] = new_status
+        p["settledAt"] = ts
+        if new_status == "received":
+            p["receivedAt"] = ts
         return p, n
 
     def _query(self, **kw):
