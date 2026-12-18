@@ -11,7 +11,7 @@ h3, h4 { font-family: var(--font-body); font-weight: 500; line-height: 1.25; }
 
 /* Shell */
 .shell { display: flex; flex-direction: column; min-height: 100vh; }
-.topbar { border-bottom: var(--rule-ink) solid var(--color-rule-ink); background: var(--color-paper); position: sticky; top: 0; z-index: 10; }
+.topbar { border-bottom: var(--rule-hair) solid var(--color-rule); background: var(--glass-paper); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.2); backdrop-filter: blur(var(--glass-blur)) saturate(1.2); box-shadow: var(--elev-1); position: sticky; top: 0; z-index: 10; }
 .topbar__inner, .page, .footer__inner { width: 100%; max-width: var(--measure); margin-inline: auto; padding-inline: 1.25rem; box-sizing: border-box; }
 .topbar__inner { display: flex; align-items: center; gap: 1.5rem; min-height: 3.5rem; }
 .wordmark { font-family: var(--font-display); font-weight: 900; font-size: 1.75rem; letter-spacing: 0.01em; color: var(--color-ink); text-decoration: none; line-height: 1; }

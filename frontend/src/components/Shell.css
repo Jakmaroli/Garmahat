@@ -11,11 +11,21 @@
 .shell .topbar__inner { flex-wrap: nowrap; padding-block: 0; }
 .shell .topnav a { display: inline-flex; align-items: center; min-height: 2.75rem; box-sizing: border-box; }
 
+/* Off the indigo block, the wordmark carries the warm brand gradient. */
+.topbar:not(.topbar--block) .wordmark {
+  background: var(--grad-warm);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+
 /* On the landing page: the bar is part of the block, so it scrolls away with it. */
 .shell .topbar--block {
   position: relative;
   background: var(--color-indigo);
   border-bottom-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   color: var(--color-indigo-ink);
 }
 .topbar--block .wordmark,
