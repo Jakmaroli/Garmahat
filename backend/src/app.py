@@ -16,6 +16,7 @@ import catalog
 import geo
 import matching
 import photos
+import weather
 from store import Conflict, MemoryStore, NotFound, new_id, now_ts, pledge_code
 
 _STORE = None
@@ -82,8 +83,11 @@ def hash_key(key):
     return hashlib.sha256(key.encode()).hexdigest()
 
 
+PRIVATE_RECEIVER_FIELDS = ("keyHash", "phone", "codeAttempts", "codeWindowStart")
+
+
 def public_receiver(r):
-    out = {k: v for k, v in r.items() if k not in ("keyHash", "phone")}
+    out = {k: v for k, v in r.items() if k not in PRIVATE_RECEIVER_FIELDS}
     out["verified"] = bool(r.get("verified"))
     out["darpanId"] = r.get("darpanId") or None
     return out
@@ -207,6 +211,20 @@ def check_home_key(event, store, rid):
     return home
 
 
+def throttle_code_attempts(store, rid):
+    """Count one try at a donor's code and refuse once a home has used its tries.
+
+    Pledge codes are 4 digits, so without this a home (or anyone holding its key) could try
+    all 10,000 and confirm handovers that never happened. Call after check_home_key, so
+    strangers can't lock a home out. The try is counted before the code is compared.
+    """
+    allowed, retry_after = store.register_code_attempt(rid)
+    if not allowed:
+        minutes = max(1, -(-retry_after // 60))
+        raise HttpError(429, f"Too many wrong codes. Wait about {minutes} minute{'s' if minutes != 1 else ''} "
+                             "and ask the donor to read the code again.", retryAfter=retry_after)
+
+
 def need_view(need, receivers_by_id):
     r = receivers_by_id.get(need["receiverId"])
     out = dict(need)
@@ -265,7 +283,17 @@ def r_stats(store, event, body, params):
     }
     out.update(piecesStillNeeded=out["stillNeeded"], piecesPledged=out["pledged"],
                piecesReceived=out["received"])
+    out["tonight"] = _tonight(store)
     return 200, out
+
+
+def _tonight(store):
+    """Tonight's forecast lows, as stored by the nightly job. Never blocks a request."""
+    try:
+        return weather.public_view(store.list_weather())
+    except Exception as exc:  # an old table without the records, or a read problem
+        print({"weather": "could not read stored forecast", "error": type(exc).__name__})
+        return {"coldAtOrBelowC": weather.cold_threshold(), "cities": {}}
 
 
 def r_geocode(store, event, body, params):
@@ -590,9 +618,11 @@ def r_receive(store, event, body, params):
     """Confirm one pledge as received. Needs the donor's code: the home never sees it."""
     check_home_key(event, store, params["rid"])
     code = _norm_code(_str(body, "code", max_len=12))
+    throttle_code_attempts(store, params["rid"])
     p = store.get_pledge(params["rid"], params["pid"])
     if not hmac.compare_digest(str(p["code"]).encode("utf-8"), code.encode("utf-8")):
         raise HttpError(403, CODE_MISMATCH)
+    store.clear_code_attempts(params["rid"])
     extra = {**(_photo_extra(body, params["rid"], params["pid"]) or {}), "confirmedBy": "code"}
     return _settle(store, params["rid"], params["pid"], "received", extra)
 
@@ -607,7 +637,10 @@ def _open_pledge_by_code(store, rid, code):
 def r_code_photo_url(store, event, body, params):
     """Upload URL for a handover photo, found by the donor's code (the home doesn't see codes)."""
     check_home_key(event, store, params["rid"])
-    p = _open_pledge_by_code(store, params["rid"], _norm_code(_str(body, "code", max_len=12)))
+    code = _norm_code(_str(body, "code", max_len=12))
+    throttle_code_attempts(store, params["rid"])
+    p = _open_pledge_by_code(store, params["rid"], code)
+    store.clear_code_attempts(params["rid"])
     try:
         out = photos.make_upload(params["rid"], p["pledgeId"], body.get("contentType"))
     except photos.PhotoError as e:
@@ -623,7 +656,9 @@ def r_release(store, event, body, params):
 def r_receive_by_code(store, event, body, params):
     check_home_key(event, store, params["rid"])
     code = _norm_code(_str(body, "code", max_len=12))
+    throttle_code_attempts(store, params["rid"])
     p = _open_pledge_by_code(store, params["rid"], code)
+    store.clear_code_attempts(params["rid"])
     extra = {**(_photo_extra(body, params["rid"], p["pledgeId"]) or {}), "confirmedBy": "code"}
     return _settle(store, params["rid"], p["pledgeId"], "received", extra)
 
