@@ -1,5 +1,5 @@
 /* Pledge dialog: a short ruled form. Big figure for the quantity, the code set huge in DM Mono on success. */
-.pd { display: flex; flex-direction: column; min-height: 0; background: var(--color-paper); color: var(--color-ink); }
+.pd { display: flex; flex-direction: column; min-height: 0; background: var(--color-paper); color: var(--color-ink); border-radius: var(--radius-card); overflow: hidden; box-shadow: var(--elev-3); }
 .pd .astryx-dialog-header { padding: 1.1rem 1.25rem 0.9rem; border-bottom: var(--rule-ink) solid var(--color-rule-ink); }
 .pd .astryx-dialog-header h2 { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; line-height: 1; letter-spacing: 0; }
 .pd__body { padding: 0 1.25rem; overflow-y: auto; min-height: 0; }
@@ -32,8 +32,9 @@
 .pd__days { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
 @media (min-width: 34rem) { .pd__days { flex-wrap: wrap; overflow-x: visible; } }
 .pd__chip { position: relative; display: grid; justify-items: center; align-content: center; min-height: 44px; min-width: 4.25rem; padding: 0.35rem 0.6rem;
-  border: var(--rule-hair) solid var(--color-rule-ink); background: var(--color-paper); cursor: pointer; flex: 0 0 auto;
-  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+  border: var(--rule-hair) solid var(--color-rule-ink); border-radius: var(--radius-pill); background: var(--color-paper); cursor: pointer; flex: 0 0 auto;
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out), box-shadow var(--dur-short) var(--ease-out); }
+.pd__chip:has(input:checked) { box-shadow: var(--elev-1); }
 .pd__chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .pd__chip-main { font-weight: 500; font-size: 0.9375rem; line-height: 1.15; }
 .pd__chip-sub { font-size: 0.75rem; color: var(--color-muted); line-height: 1.15; }
@@ -49,7 +50,7 @@
 /* Success */
 .pd__code-block { display: grid; gap: 0.35rem; padding-block: 1.25rem 1.1rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
 .pd__code-label { font-size: 0.875rem; color: var(--color-muted); }
-.pd__code { display: block; font-family: var(--font-figure); font-size: clamp(3rem, 15vw, 4.5rem); line-height: 1; letter-spacing: 0.02em; color: var(--color-indigo); transform-origin: left center; font-variant-numeric: tabular-nums; }
+.pd__code { display: block; font-family: var(--font-figure); font-size: clamp(3rem, 15vw, 4.5rem); line-height: 1; letter-spacing: 0.02em; background: var(--grad-warm); -webkit-background-clip: text; background-clip: text; color: transparent; transform-origin: left center; font-variant-numeric: tabular-nums; }
 .pd__code-help { margin: 0.35rem 0 0; font-size: 1rem; font-weight: 500; max-width: 30rem; }
 .pd__facts { margin: 0; padding-block: 0.25rem 0.75rem; }
 .pd__facts > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.75rem; padding-block: 0.65rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
