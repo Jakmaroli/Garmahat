@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs"
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs",
+    "e2e": "python3 -m pytest e2e -q",
+    "screenshots": "python3 ../scripts/screenshots.py"
   },
   "dependencies": {
     "@astryxdesign/core": "^0.7.28",
