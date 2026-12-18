@@ -1,0 +1,8 @@
+/* Text links to the home (directions, phone): the same plain underlined link as .lk, with a 44px target. */
+.dirlink {
+  display: inline-flex; align-items: center; min-height: 2.75rem; justify-self: start;
+  color: var(--color-indigo); font-weight: 500;
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.dirlink:hover { color: var(--color-indigo-3); }
