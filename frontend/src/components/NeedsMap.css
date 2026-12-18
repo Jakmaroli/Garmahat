@@ -1,0 +1,54 @@
+.nmap { margin: 0; display: grid; gap: 1.25rem; }
+@media (min-width: 60rem) {
+  .nmap { grid-template-columns: minmax(0, 1fr) 19rem; gap: 1rem 2rem; align-items: start; }
+  .nmap__key { grid-column: 2; grid-row: 1 / span 2; }
+}
+.nmap__key { list-style: none; margin: 0; padding: 0; border-top: var(--rule-ink) solid var(--color-rule-ink); }
+.nmap__key li { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.nmap__key-row {
+  width: 100%; min-height: 3.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  background: none; border: 0; border-left: 3px solid transparent; padding: 0.45rem 0.25rem 0.45rem 0.5rem; cursor: pointer; text-align: left; color: var(--color-ink); font: inherit;
+}
+.nmap__key-row:hover { background: var(--color-paper-2); }
+.nmap__key-row[aria-pressed="true"] { background: var(--color-paper-2); border-left-color: var(--color-indigo); }
+.nmap__key-row:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.nmap__key-name { display: grid; font-weight: 500; }
+.nmap__key-name small { font-weight: 400; color: var(--color-muted); font-size: 0.8125rem; }
+.nmap__key-fig { font-size: 2rem; }
+.nmap__paper {
+  position: relative; width: 100%; background: var(--color-paper-2); overflow: hidden;
+  border-top: var(--rule-ink) solid var(--color-rule-ink); border-bottom: var(--rule-hair) solid var(--color-rule);
+}
+.nmap__svg { position: absolute; inset: 0; display: block; overflow: visible; }
+.nmap__grid line { stroke: var(--color-rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.nmap__places circle { fill: var(--color-paper-3); }
+.nmap__scale line { stroke: var(--color-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.nmap__leaders line { stroke: var(--color-indigo); stroke-width: 1.5; }
+.nmap__leaders circle { fill: var(--color-indigo); }
+.nmap__place { position: absolute; font-size: 0.75rem; color: var(--color-muted); white-space: nowrap; pointer-events: none; }
+.nmap__scale-label { position: absolute; font-family: var(--font-figure); font-size: 0.75rem; color: var(--color-ink-2); }
+
+.nmap__pin { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 0.4rem; }
+.nmap__name {
+  position: absolute; left: calc(100% + 0.4rem); top: 50%; transform: translateY(-50%);
+  white-space: nowrap; font-size: 0.8125rem; font-weight: 500; color: var(--color-ink-2);
+  background: color-mix(in oklab, var(--color-paper-2) 85%, transparent); padding: 0 0.2rem; pointer-events: none;
+}
+.nmap__pin--left .nmap__name { left: auto; right: calc(100% + 0.4rem); }
+@media (max-width: 48rem) { .nmap__name { display: none; } }
+
+/* One marker style for both maps: a square indigo block with the home's still-needed figure. */
+.map-marker {
+  min-width: 2.75rem; height: 2.75rem; padding: 0 0.4rem; box-sizing: border-box;
+  display: inline-grid; place-items: center; cursor: pointer;
+  background: var(--color-indigo); color: var(--color-indigo-ink); border: 2px solid var(--color-paper);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.375rem; line-height: 1; font-variant-numeric: tabular-nums;
+  border-radius: 0;
+}
+.map-marker:hover { background: var(--color-indigo-2); }
+.map-marker[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); }
+.map-marker:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.nmap__gl { width: 100%; height: min(70vh, 560px); min-height: 360px; border-top: var(--rule-ink) solid var(--color-rule-ink); background: var(--color-paper-2); }
+.nmap__caption { color: var(--color-muted); font-size: 0.875rem; max-width: 44rem; }
+.nmap__credit { font-size: 0.75rem; }

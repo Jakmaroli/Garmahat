@@ -1,0 +1,57 @@
+/* What homes need: an indigo poster band with the live total, then the ledger grouped by home. */
+.board-hero {
+  margin-top: -2rem; padding-block: 2.25rem 2rem;
+  display: grid; gap: 1.5rem; align-items: end;
+}
+.board-hero h1 { font-size: clamp(3rem, 9vw, 6rem); margin: 0; color: inherit; }
+.board-hero__text p { margin: 0.75rem 0 0; max-width: 34rem; font-size: 1.0625rem; color: color-mix(in oklab, var(--color-indigo-ink) 82%, transparent); }
+.board-hero__total { display: grid; gap: 0.25rem; }
+.board-hero__figure { font-size: clamp(5rem, 16vw, 9.5rem); line-height: 0.82; }
+.board-hero__caption { font-size: 1rem; max-width: 22rem; }
+@media (min-width: 52rem) {
+  .board-hero { grid-template-columns: minmax(0, 1fr) auto; padding-block: 3rem 2.5rem; }
+  .board-hero__total { justify-items: end; text-align: right; }
+}
+
+.board-filters {
+  display: grid; gap: 0.75rem 1rem; padding-block: 1.25rem 1rem;
+  grid-template-columns: 1fr 1fr; align-items: end;
+}
+.board-filters__city, .board-filters__urgent { grid-column: 1 / -1; }
+.board-filters__urgent { min-height: 44px; display: flex; align-items: center; }
+@media (min-width: 52rem) {
+  .board-filters { grid-template-columns: auto minmax(12rem, 15rem) minmax(12rem, 15rem) 1fr; }
+  .board-filters__city, .board-filters__urgent { grid-column: auto; }
+  .board-filters__urgent { justify-content: flex-end; }
+}
+
+.board-bar {
+  display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between;
+  padding-block: 0.5rem 1.25rem;
+}
+.board-bar__status { margin: 0; color: var(--color-muted); font-size: 0.875rem; }
+
+/* A home: ruled sub-heading, then its ledger rows. */
+.board-list { display: grid; gap: 2.5rem; }
+@media (min-width: 52rem) { .board-list .ledger__count .figure { font-size: 3.25rem; } }
+.hgroup__head { border-top: var(--rule-ink) solid var(--color-rule-ink); padding-block: 0.85rem 0.6rem; display: grid; gap: 0.2rem; }
+.hgroup .ledger { border-top: var(--rule-hair) solid var(--color-rule); }
+.hgroup__name { font-size: clamp(1.75rem, 4vw, 2.5rem); margin: 0; }
+.hgroup__link { color: inherit; text-decoration: none; border-bottom: 2px solid transparent; transition: border-color var(--dur-short) var(--ease-out); }
+.hgroup__link:hover { border-bottom-color: var(--color-indigo); }
+.hgroup__meta { margin: 0; color: var(--color-muted); font-size: 0.9375rem; display: flex; flex-wrap: wrap; gap: 0 0.4rem; align-items: baseline; }
+.hgroup__verified { color: var(--color-done); font-weight: 500; }
+.hgroup__sample {
+  font-size: 0.8125rem; color: var(--color-ink-2); border: var(--rule-hair) solid var(--color-rule-ink);
+  padding: 0 0.35rem; line-height: 1.4;
+}
+.board-skeleton { display: grid; gap: 2.5rem; }
+
+/* Side sheet opened from a map marker */
+.sheet { display: grid; gap: 1rem; }
+.sheet__meta { margin: 0; color: var(--color-muted); font-size: 0.9375rem; }
+.sheet .ledger__count .figure { font-size: 2.25rem; }
+.sheet .ledger__row--action { grid-template-columns: minmax(0, 1fr) auto; }
+.sheet .ledger__row--action .ledger__action { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; }
+.sheet .ledger__row--action .ledger__bar { grid-column: 1 / -1; }
+.sheet__more { margin: 0.5rem 0 0; }

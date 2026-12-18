@@ -1,0 +1,10 @@
+/* Layout for a ledger row that carries an action (a Pledge button). Rows without one keep app.css. */
+.ledger__figure { display: inline-block; }
+.ledger__row--action { grid-template-columns: minmax(0, 1fr) auto; }
+.ledger__row--action .ledger__action { grid-column: 1 / -1; display: flex; justify-content: flex-start; }
+
+@media (min-width: 40rem) {
+  .ledger__row--action { grid-template-columns: minmax(0, 1fr) auto 7.5rem; }
+  .ledger__row--action .ledger__action { grid-column: 3; grid-row: 1 / span 2; justify-content: flex-end; align-self: center; }
+  .ledger__row--action .ledger__bar { grid-column: 1 / 3; }
+}
