@@ -240,6 +240,7 @@ function Receipt({ receipt, pledge, receiver, flipped }) {
           <div><dt>Home</dt><dd>{r.homeName}{receiver.locality || r.locality ? `, ${r.locality || receiver.locality}` : ''}{r.city ? `, ${r.city}` : ''}</dd></div>
           <div><dt>Delivered</dt><dd>{fmtDate(r.receivedAt)}</dd></div>
           <div><dt>Pledge code</dt><dd className="num">{r.code}</dd></div>
+          <div><dt>Home checked</dt><dd>{r.homeVerified ? (r.darpanId ? `Verified by Garmahat, NGO Darpan ${r.darpanId}` : 'Verified by Garmahat') : 'Not verified yet'}</dd></div>
         </dl>
         <p className="pr__cert-confirm">Confirmed by the home with your code.</p>
         <p className="pr__cert-note">This is not a tax receipt.</p>

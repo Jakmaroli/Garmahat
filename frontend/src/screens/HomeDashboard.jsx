@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '@astryxdesign/core/Button';
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import { api } from '../lib/api';
 import { getHomeSession, setHomeSession, clearHomeSession } from '../lib/session';
@@ -135,7 +136,7 @@ function PledgeRow({ p, index, onReceive, onRelease, busy }) {
       </div>
       {open ? (
         <div className="prow__actions">
-          <Button size="lg" label="Mark received" variant="primary" onClick={() => onReceive(p)} isDisabled={busy} />
+          <Button size="lg" label="Enter code" variant="primary" onClick={() => onReceive(p)} isDisabled={busy} />
           <Button size="lg" label="Release" variant="ghost" onClick={() => onRelease(p)} isDisabled={busy} />
         </div>
       ) : null}
@@ -223,6 +224,7 @@ function Dashboard({ session, onSignOut }) {
   const [posted, setPosted] = useState(null);
   const [dialog, setDialog] = useState(null); // {kind: 'receive'|'release', pledge}
   const [dialogFile, setDialogFile] = useState(null);
+  const [dialogCode, setDialogCode] = useState('');
   const [dialogBusy, setDialogBusy] = useState(false);
   const [dialogError, setDialogError] = useState(null);
   const [flash, setFlash] = useState(null);
@@ -270,7 +272,7 @@ function Dashboard({ session, onSignOut }) {
   const home = data.home;
   const sample = home.isSample || homeKey.startsWith('demo-key-');
 
-  const openDialog = (kind, pledge) => { setDialog({ kind, pledge }); setDialogFile(null); setDialogError(null); };
+  const openDialog = (kind, pledge) => { setDialog({ kind, pledge }); setDialogFile(null); setDialogCode(''); setDialogError(null); };
   const closeDialog = () => { if (!dialogBusy) setDialog(null); };
   const confirmDialog = async () => {
     const { kind, pledge } = dialog;
@@ -278,8 +280,11 @@ function Dashboard({ session, onSignOut }) {
     setDialogError(null);
     try {
       if (kind === 'receive') {
+        const digits = dialogCode.replace(/\D/g, '');
+        if (digits.length !== 4) throw new Error('Enter the 4 digits from the donor\u2019s code, like 2412.');
+        const code = `WM-${digits}`;
         const photoKey = dialogFile ? await api.uploadPhoto(rid, homeKey, pledge.pledgeId, dialogFile) : undefined;
-        await api.receive(rid, homeKey, pledge.pledgeId, photoKey);
+        await api.receive(rid, homeKey, pledge.pledgeId, code, photoKey);
         setFlash(`Received ${piecesLabel(pledge)}, from ${pledge.donorName}. Their receipt now says Delivered.`);
       } else {
         await api.release(rid, homeKey, pledge.pledgeId);
@@ -435,8 +440,11 @@ function Dashboard({ session, onSignOut }) {
           <div className="dlg">
             {dialog.kind === 'receive' ? (
               <>
-                <DialogHeader title={`Mark ${piecesLabel(dialog.pledge)} as received?`} />
-                <p>From {dialog.pledge.donorName}. Do this only once the clothes are in your hands. Their receipt will say Delivered, confirmed by {home.name}.</p>
+                <DialogHeader title={`Receive ${piecesLabel(dialog.pledge)}`} />
+                <p>From {dialog.pledge.donorName}. Ask them for the code on their pledge. Only the donor has it, so it shows they really handed the clothes over.</p>
+                <TextInput label="Donor's code" htmlName="code" inputMode="numeric" autoComplete="off" value={dialogCode}
+                  onChange={setDialogCode} isRequired
+                  description="The 4 digits after WM-, for example 2412." isDisabled={dialogBusy} />
                 <PhotoPicker file={dialogFile} onChange={setDialogFile} disabled={dialogBusy} />
               </>
             ) : (

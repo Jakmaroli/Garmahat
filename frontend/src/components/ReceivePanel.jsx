@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion, useReducedMotion } from 'motion/react';
-import { api, ApiError } from '../lib/api';
+import { api } from '../lib/api';
 import { itemLabel } from '../lib/labels';
 import '../screens/HomeDashboard.css';
 
@@ -105,14 +105,8 @@ export default function ReceivePanel({ rid, homeKey, homeName, pledges = [], onR
     try {
       let photoKey;
       if (file) {
-        // The photo is stored against the pledge, so find which pledge this code belongs to.
-        let p = pledges.find((x) => x.code === code && x.status === 'pledged');
-        if (!p) {
-          const fresh = await api.homePledges(rid, homeKey, 'pledged');
-          p = fresh.find((x) => x.code === code);
-        }
-        if (!p) throw new ApiError(404, 'not found');
-        photoKey = await api.uploadPhoto(rid, homeKey, p.pledgeId, file);
+        // Homes never see pledge codes, so the server finds the pledge from the code the donor gives.
+        photoKey = await api.uploadPhoto(rid, homeKey, null, file, code);
       }
       const out = await api.receiveByCode(rid, homeKey, code, photoKey);
       setResult({ ...out, withPhoto: Boolean(photoKey), before: Math.max(0, out.need.received - out.pledge.qty) });

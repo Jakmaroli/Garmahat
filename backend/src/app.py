@@ -100,6 +100,7 @@ def public_pledge(p):
 def home_pledge(p):
     """A pledge as the home sees it (everything, plus a photo link when there is one)."""
     out = dict(p)
+    out.pop("code", None)  # only the donor holds the code, so a code at handover proves the donor was there
     if p.get("photoKey"):
         out["photoUrl"] = photos.read_url(p["photoKey"])
     return out
@@ -115,7 +116,7 @@ def receipt_for(p, home):
         "homeName": home.get("name") or p.get("homeName"), "homeVerified": bool(home.get("verified")),
         "city": home.get("city"), "locality": home.get("locality"),
         "qty": p["qty"], "category": p["category"], "group": p["group"], "size": p["size"],
-        "condition": p.get("condition"),
+        "condition": p.get("condition"), "confirmedBy": p.get("confirmedBy", "code"),
     }
     if home.get("darpanId"):
         out["darpanId"] = home["darpanId"]
@@ -582,10 +583,36 @@ def r_photo_url(store, event, body, params):
         raise HttpError(e.status, str(e))
 
 
+CODE_MISMATCH = "That code doesn't match this pledge. Ask the donor for the code on their pledge."
+
+
 def r_receive(store, event, body, params):
+    """Confirm one pledge as received. Needs the donor's code: the home never sees it."""
     check_home_key(event, store, params["rid"])
-    extra = _photo_extra(body, params["rid"], params["pid"])
+    code = _norm_code(_str(body, "code", max_len=12))
+    p = store.get_pledge(params["rid"], params["pid"])
+    if not hmac.compare_digest(str(p["code"]).encode("utf-8"), code.encode("utf-8")):
+        raise HttpError(403, CODE_MISMATCH)
+    extra = {**(_photo_extra(body, params["rid"], params["pid"]) or {}), "confirmedBy": "code"}
     return _settle(store, params["rid"], params["pid"], "received", extra)
+
+
+def _open_pledge_by_code(store, rid, code):
+    for p in store.list_pledges(receiver_id=rid, status="pledged"):
+        if hmac.compare_digest(str(p["code"]).encode("utf-8"), code.encode("utf-8")):
+            return p
+    raise HttpError(404, f"No open pledge with code {code} at this home.")
+
+
+def r_code_photo_url(store, event, body, params):
+    """Upload URL for a handover photo, found by the donor's code (the home doesn't see codes)."""
+    check_home_key(event, store, params["rid"])
+    p = _open_pledge_by_code(store, params["rid"], _norm_code(_str(body, "code", max_len=12)))
+    try:
+        out = photos.make_upload(params["rid"], p["pledgeId"], body.get("contentType"))
+    except photos.PhotoError as e:
+        raise HttpError(e.status, str(e))
+    return 200, {**out, "pledgeId": p["pledgeId"]}
 
 
 def r_release(store, event, body, params):
@@ -596,11 +623,9 @@ def r_release(store, event, body, params):
 def r_receive_by_code(store, event, body, params):
     check_home_key(event, store, params["rid"])
     code = _norm_code(_str(body, "code", max_len=12))
-    for p in store.list_pledges(receiver_id=params["rid"], status="pledged"):
-        if p["code"] == code:
-            extra = _photo_extra(body, params["rid"], p["pledgeId"])
-            return _settle(store, params["rid"], p["pledgeId"], "received", extra)
-    raise HttpError(404, f"No open pledge with code {code} at this home.")
+    p = _open_pledge_by_code(store, params["rid"], code)
+    extra = {**(_photo_extra(body, params["rid"], p["pledgeId"]) or {}), "confirmedBy": "code"}
+    return _settle(store, params["rid"], p["pledgeId"], "received", extra)
 
 
 def r_admin_verify(store, event, body, params):
@@ -679,6 +704,7 @@ ROUTES = [
     ("POST", r"/api/receivers/(?P<rid>[\w-]+)/pledges/(?P<pid>[\w-]+)/receive", r_receive),
     ("POST", r"/api/receivers/(?P<rid>[\w-]+)/pledges/(?P<pid>[\w-]+)/release", r_release),
     ("POST", r"/api/receivers/(?P<rid>[\w-]+)/receive-by-code", r_receive_by_code),
+    ("POST", r"/api/receivers/(?P<rid>[\w-]+)/code-photo-url", r_code_photo_url),
     ("GET", r"/api/needs", r_list_needs),
     ("POST", r"/api/match", r_match),
     ("POST", r"/api/pledges", r_create_pledge),

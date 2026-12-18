@@ -424,7 +424,7 @@ def test_patch_fulfilled_need_is_409(api):
                             headers=KEY)
     _, out, _ = api.pledge(n, qty=2)
     pid = out["pledge"]["pledgeId"]
-    assert api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {}, headers=KEY)[0] == 200
+    assert api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"code": _code(api, pid)}, headers=KEY)[0] == 200
     status, out, _ = api.patch(f"/api/receivers/{CH}/needs/{n['needId']}", {"status": "open"}, headers=KEY)
     assert status == 409 and "fulfilled" in out["error"]
 
@@ -690,12 +690,12 @@ def test_home_receive_then_donor_sees_receipt(api):
     need = api.need(CH, "blanket")
     _, out, _ = api.pledge(need, qty=3)
     p = out["pledge"]
-    status, res, _ = api.post(f"/api/receivers/{CH}/pledges/{p['pledgeId']}/receive", {}, headers=KEY)
+    status, res, _ = api.post(f"/api/receivers/{CH}/pledges/{p['pledgeId']}/receive", {"code": p["code"]}, headers=KEY)
     assert status == 200
     assert res["pledge"]["status"] == "received"
     assert res["need"]["received"] == need["received"] + 3
     assert_invariant(res["need"])
-    status, again, _ = api.post(f"/api/receivers/{CH}/pledges/{p['pledgeId']}/receive", {}, headers=KEY)
+    status, again, _ = api.post(f"/api/receivers/{CH}/pledges/{p['pledgeId']}/receive", {"code": p["code"]}, headers=KEY)
     assert status == 409 and "already received" in again["error"]
     _, view, _ = api.get(f"/api/pledges/{CH}/{p['pledgeId']}", query={"code": p["code"]})
     assert view["pledge"]["status"] == "received"
@@ -715,7 +715,7 @@ def test_home_cannot_settle_another_homes_pledge(api):
     need = api.need("home_nammane", "monkey_cap")
     _, out, _ = api.pledge(need, qty=1)
     pid = out["pledge"]["pledgeId"]
-    status, _, _ = api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {}, headers=KEY)
+    status, _, _ = api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"code": out["pledge"]["code"]}, headers=KEY)
     assert status == 404
     assert api.store.get_pledge("home_nammane", pid)["status"] == "pledged"
 
@@ -738,7 +738,7 @@ def test_receive_by_code_demo_code(api):
     if not hasattr(seed, "DEMO_CODE"):
         pytest.skip("seed has no demo code")
     status, res, _ = api.post(f"/api/receivers/{CH}/receive-by-code", {"code": seed.DEMO_CODE}, headers=KEY)
-    assert status == 200 and res["pledge"]["code"] == seed.DEMO_CODE
+    assert status == 200 and "code" not in res["pledge"] and res["pledge"]["confirmedBy"] == "code"
 
 
 def test_receive_by_code_unknown_and_missing(api):
@@ -852,7 +852,7 @@ def test_receipt_appears_only_after_receive(api):
     path = f"/api/pledges/{CH}/{p['pledgeId']}"
     _, before, _ = api.get(path, query={"code": p["code"]})
     assert not before.get("receipt")
-    api.post(f"/api/receivers/{CH}/pledges/{p['pledgeId']}/receive", {}, headers=KEY)
+    api.post(f"/api/receivers/{CH}/pledges/{p['pledgeId']}/receive", {"code": p["code"]}, headers=KEY)
     _, after, _ = api.get(path, query={"code": p["code"]})
     r = after["receipt"]
     assert r["receivedAt"] and r["code"] == p["code"] and r["qty"] == 4
@@ -920,7 +920,7 @@ def test_handover_photo_flow_local(api, monkeypatch):
     assert up["uploadUrl"] == f"/api/local-photos/{up['photoKey']}"
 
     # receiving with a key that was issued but never uploaded is refused
-    status, err, _ = api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"photoKey": up["photoKey"]},
+    status, err, _ = api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"code": _code(api, pid), "photoKey": up["photoKey"]},
                               headers=KEY)
     assert status == 400 and "upload" in err["error"]
 
@@ -937,7 +937,7 @@ def test_handover_photo_flow_local(api, monkeypatch):
     assert base64.b64decode(raw["body"]) == JPEG
     assert raw["headers"]["content-type"] == "image/jpeg"
 
-    status, res, _ = api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"photoKey": up["photoKey"]},
+    status, res, _ = api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"code": _code(api, pid), "photoKey": up["photoKey"]},
                               headers=KEY)
     assert status == 200
     assert res["pledge"]["photoKey"] == up["photoKey"] and res["pledge"]["photoUrl"]
@@ -959,7 +959,7 @@ def test_receive_with_someone_elses_photo_key_is_400(api, monkeypatch):
     pid = open_pledge(api)["pledgeId"]
     for key in ("photos/home_nammane/pl_x/" + "a" * 32 + ".jpg", f"photos/{CH}/pl_other/" + "a" * 32 + ".jpg",
                 "../../etc/passwd", 7):
-        status, out, _ = api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"photoKey": key}, headers=KEY)
+        status, out, _ = api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"code": _code(api, pid), "photoKey": key}, headers=KEY)
         assert status == 400, key
         assert "photo" in out["error"].lower()
     assert api.store.get_pledge(CH, pid)["status"] == "pledged"
@@ -1065,3 +1065,38 @@ def test_dynamo_backed_needs_filter_by_home_type(dynamo_api):
     status, needs, _ = dynamo_api.get("/api/needs", query={"type": "old_age_home"})
     assert status == 200 and needs
     assert all(n["receiver"]["type"] == "old_age_home" for n in needs)
+
+
+def _code(api, pid):
+    """The donor's code for a pledge at the test home (homes never see it in the API)."""
+    return api.store.get_pledge(CH, pid)["code"]
+
+
+
+def test_receive_needs_the_donors_code(api):
+    need = api.need(CH, "blanket")
+    _, out, _ = api.pledge(need, qty=1)
+    p = out["pledge"]
+    path = f"/api/receivers/{CH}/pledges/{p['pledgeId']}/receive"
+    assert api.post(path, {}, headers=KEY)[0] == 400
+    status, err, _ = api.post(path, {"code": "WM-0000" if p["code"] != "WM-0000" else "WM-0001"}, headers=KEY)
+    assert status == 403 and "doesn't match" in err["error"]
+    assert api.store.get_pledge(CH, p["pledgeId"])["status"] == "pledged"
+    _, listed, _ = api.get(f"/api/receivers/{CH}/pledges", headers=KEY)
+    assert all("code" not in x for x in listed)
+    status, res, _ = api.post(path, {"code": p["code"].lower()}, headers=KEY)
+    assert status == 200 and res["pledge"]["confirmedBy"] == "code" and "code" not in res["pledge"]
+    _, view, _ = api.get(f"/api/pledges/{CH}/{p['pledgeId']}", query={"code": p["code"]})
+    assert view["receipt"]["confirmedBy"] == "code"
+
+
+def test_photo_url_by_code(api):
+    need = api.need(CH, "blanket")
+    _, out, _ = api.pledge(need, qty=1)
+    p = out["pledge"]
+    status, up, _ = api.post(f"/api/receivers/{CH}/code-photo-url", {"code": p["code"], "contentType": "image/jpeg"},
+                             headers=KEY)
+    assert status == 200 and up["pledgeId"] == p["pledgeId"] and up["photoKey"].startswith(f"photos/{CH}/{p['pledgeId']}/")
+    assert api.post(f"/api/receivers/{CH}/code-photo-url", {"code": "WM-9999x", "contentType": "image/jpeg"},
+                    headers=KEY)[0] in (400, 404)
+    assert api.post(f"/api/receivers/{CH}/code-photo-url", {"code": p["code"]})[0] == 401

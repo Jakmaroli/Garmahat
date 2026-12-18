@@ -9,7 +9,7 @@ import pytest
 from playwright.sync_api import expect
 
 import servers
-from conftest import (DESKTOP, PHONE, en_in, expect_spoken, home_pledges, pledge_by_code, sign_in_demo_home,
+from conftest import (DESKTOP, PHONE, en_in, expect_spoken, home_pledges, new_pledge, pledge_by_code, sign_in_demo_home,
                       spoken_text)
 
 # What earlier tests leave for later ones.
@@ -217,8 +217,7 @@ def test_d2_received_line_is_readable(new_context):
     page = new_context().new_page()
     sign_in_demo_home(page)
     panel = page.get_by_role("region", name="Receive clothes")
-    mine = {"WM-2412", STATE.get("b", {}).get("code")}  # leave the pledges other tests read alone
-    code = next(p["code"] for p in home_pledges("home_chamundi") if p["status"] == "pledged" and p["code"] not in mine)
+    code = new_pledge("home_chamundi")["code"]  # a fresh pledge, so other tests' pledges stay as they are
     panel.get_by_role("textbox", name="Pledge code").fill(code[3:])
     panel.get_by_role("button", name="Confirm handover").click()
     line = panel.get_by_text(re.compile(r"^Received: "))
@@ -230,9 +229,7 @@ def test_d2_received_line_is_readable(new_context):
             return [getComputedStyle(el).color, b ? getComputedStyle(b).backgroundColor : ''];
         }"""
     )
-    if color == background:
-        pytest.xfail(RECEIVED_LINE_BUG)
-    assert color != background
+    assert color != background, RECEIVED_LINE_BUG
 
 
 # ------------------------------------------------------------------ (e) needs from a note
@@ -411,6 +408,4 @@ def test_h_accessibility_smoke(new_context, app, route):
     )
     if overflow:
         problems.append(f"horizontal scroll at 360px ({overflow})")
-        if route == "/#/" and len(problems) == 1 and "hero__figure" in overflow:
-            pytest.xfail(LANDING_OVERFLOW_BUG)  # only this known bug; anything else on the landing still fails
     assert not problems, f"{route}: " + "; ".join(problems)

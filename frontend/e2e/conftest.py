@@ -115,7 +115,33 @@ def home_pledges(rid, key=None):
     return data
 
 
+_PIDS = {}  # code -> pledgeId, so a pledge stays findable after it is received
+
+
+def new_pledge(rid, qty=1):
+    """Pledge one piece to the first open need at this home, straight through the API. Returns the
+    donor's view of the pledge (with its code)."""
+    import time
+    status, home = servers.http_json("GET", f"{servers.API}/api/receivers/{rid}")
+    assert status == 200, home
+    need = next(n for n in home["needs"] if n["status"] == "open" and n["remaining"] >= qty)
+    now = int(time.time())
+    status, out = servers.http_json("POST", f"{servers.API}/api/pledges", body={
+        "receiverId": rid, "needId": need["needId"], "qty": qty, "donorName": "Test Donor",
+        "donorPhone": "9876543210", "slotStart": now + 3600, "slotEnd": now + 7200})
+    assert status in (200, 201), out
+    return out["pledge"]
+
+
 def pledge_by_code(rid, code):
-    hit = [p for p in home_pledges(rid) if p["code"] == code]
+    """The home's view of the pledge with this code. Homes never see codes, so ask the server to
+    resolve the code (the same call the dashboard makes before a handover photo)."""
+    status, ticket = servers.http_json("POST", f"{servers.API}/api/receivers/{rid}/code-photo-url",
+                                       body={"code": code, "contentType": "image/jpeg"},
+                                       headers={"x-home-key": f"demo-key-{rid}"})
+    if status == 200:
+        _PIDS[code] = ticket["pledgeId"]
+    assert code in _PIDS, f"No open pledge {code} at {rid}: {ticket}"
+    hit = [p for p in home_pledges(rid) if p["pledgeId"] == _PIDS[code]]
     assert hit, f"No pledge {code} at {rid}"
-    return hit[0]
+    return {**hit[0], "code": code}

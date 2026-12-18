@@ -150,6 +150,8 @@ function needView(need, receiversById) {
   return out;
 }
 
+const CODE_MISMATCH = "That code doesn't match this pledge. Ask the donor for the code on their pledge.";
+
 function normCode(code) {
   code = typeof code === 'string' ? code.trim().toUpperCase().replaceAll(' ', '') : '';
   if (code && !code.startsWith('WM-')) code = `WM-${code}`;
@@ -284,6 +286,7 @@ export function runExpiry(store, now = nowTs()) {
 export function createDemoApi({ store = new MemoryStore(), photos = new PhotoStore(), adminKey = DEMO_ADMIN_KEY } = {}) {
   const homePledge = (p) => {
     const out = { ...p };
+    delete out.code; // only the donor holds the code, so a code at handover proves the donor was there
     if (p.photoKey) out.photoUrl = photos.readUrl(p.photoKey);
     return out;
   };
@@ -295,7 +298,7 @@ export function createDemoApi({ store = new MemoryStore(), photos = new PhotoSto
       receivedAt: p.receivedAt || p.settledAt || null,
       homeName: home.name || p.homeName || null, homeVerified: Boolean(home.verified),
       city: home.city ?? null, locality: home.locality ?? null,
-      qty: p.qty, category: p.category, group: p.group, size: p.size, condition: p.condition ?? null,
+      qty: p.qty, category: p.category, group: p.group, size: p.size, condition: p.condition ?? null, confirmedBy: p.confirmedBy ?? 'code',
     };
     if (home.darpanId) out.darpanId = home.darpanId;
     if (p.photoKey) {
@@ -345,6 +348,13 @@ export function createDemoApi({ store = new MemoryStore(), photos = new PhotoSto
   };
 
   const q = (event) => event.queryStringParameters || {};
+
+  const openPledgeByCode = (rid, code) => {
+    for (const p of store.listPledges({ receiverId: rid, status: 'pledged' })) {
+      if (compareDigest(String(p.code), code)) return p;
+    }
+    throw new HttpError(404, `No open pledge with code ${code} at this home.`);
+  };
 
   // ---------------------------------------------------------------- routes
 
@@ -643,8 +653,22 @@ export function createDemoApi({ store = new MemoryStore(), photos = new PhotoSto
 
     receive: (event, body, params) => {
       checkHomeKey(event, params.rid);
-      const extra = photoExtra(body, params.rid, params.pid);
+      const code = normCode(vStr(body, 'code', true, 12));
+      const p = store.getPledge(params.rid, params.pid);
+      if (!compareDigest(String(p.code), code)) throw new HttpError(403, CODE_MISMATCH);
+      const extra = { ...(photoExtra(body, params.rid, params.pid) || {}), confirmedBy: 'code' };
       return settle(params.rid, params.pid, 'received', extra);
+    },
+
+    codePhotoUrl: (event, body, params) => {
+      checkHomeKey(event, params.rid);
+      const p = openPledgeByCode(params.rid, normCode(vStr(body, 'code', true, 12)));
+      try {
+        return [200, { ...photos.makeUpload(params.rid, p.pledgeId, get(body, 'contentType', null)), pledgeId: p.pledgeId }];
+      } catch (e) {
+        if (e instanceof PhotoError) throw new HttpError(e.status, e.message);
+        throw e;
+      }
     },
 
     release: (event, body, params) => {
@@ -654,14 +678,9 @@ export function createDemoApi({ store = new MemoryStore(), photos = new PhotoSto
 
     receiveByCode: (event, body, params) => {
       checkHomeKey(event, params.rid);
-      const code = normCode(vStr(body, 'code', true, 12));
-      for (const p of store.listPledges({ receiverId: params.rid, status: 'pledged' })) {
-        if (p.code === code) {
-          const extra = photoExtra(body, params.rid, p.pledgeId);
-          return settle(params.rid, p.pledgeId, 'received', extra);
-        }
-      }
-      throw new HttpError(404, `No open pledge with code ${code} at this home.`);
+      const p = openPledgeByCode(params.rid, normCode(vStr(body, 'code', true, 12)));
+      const extra = { ...(photoExtra(body, params.rid, p.pledgeId) || {}), confirmedBy: 'code' };
+      return settle(params.rid, p.pledgeId, 'received', extra);
     },
 
     adminVerify: (event, body, params) => {
@@ -708,6 +727,7 @@ export function createDemoApi({ store = new MemoryStore(), photos = new PhotoSto
     ['POST', `/api/receivers/(?<rid>${ID})/pledges/(?<pid>${ID})/receive`, r.receive],
     ['POST', `/api/receivers/(?<rid>${ID})/pledges/(?<pid>${ID})/release`, r.release],
     ['POST', `/api/receivers/(?<rid>${ID})/receive-by-code`, r.receiveByCode],
+    ['POST', `/api/receivers/(?<rid>${ID})/code-photo-url`, r.codePhotoUrl],
     ['GET', '/api/needs', r.listNeeds],
     ['POST', '/api/match', r.match],
     ['POST', '/api/pledges', r.createPledge],

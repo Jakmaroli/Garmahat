@@ -163,7 +163,7 @@ def test_stats_city_filter_and_delivery_count(api):
     need = api.need(CH, "blanket")
     _, out, _ = api.pledge(need, qty=2)
     pid = out["pledge"]["pledgeId"]
-    assert api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {}, headers=KEY)[0] == 200
+    assert api.post(f"/api/receivers/{CH}/pledges/{pid}/receive", {"code": _code(api, pid)}, headers=KEY)[0] == 200
     _, after, _ = api.get("/api/stats", query={"city": "Mysuru"})
     assert after["deliveredPledges"] == before["deliveredPledges"] + 1
     assert after["received"] == before["received"] + 2
@@ -197,3 +197,9 @@ def test_clean_drops_legacy_need_and_pledge_markers_only():
 def test_settle_pledge_cannot_overwrite_marker(memory_store):
     with pytest.raises(ValueError):
         store_mod._check_extra({"itemType": "x"})
+
+
+def _code(api, pid):
+    """The donor's code for a pledge at the test home (homes never see it in the API)."""
+    return api.store.get_pledge(CH, pid)["code"]
+

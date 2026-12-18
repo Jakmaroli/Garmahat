@@ -45,7 +45,8 @@ describe('seed', () => {
     const jackets = await needOf('home_chamundi', 'jacket', 'men', 'L');
     expect(jackets).toMatchObject({ needed: 12, remaining: 3, pledged: 5, received: 4 });
     const { data: pledges } = await call('GET', '/api/receivers/home_chamundi/pledges?status=pledged', { key: hk('home_chamundi') });
-    expect(pledges.map((p) => p.code)).toContain('WM-2412');
+    expect(pledges.some((p) => p.donorName === 'Rahul M')).toBe(true);
+    expect(pledges.every((p) => !('code' in p))).toBe(true);
     expect(invariantHolds()).toBe(true);
   });
 
@@ -163,7 +164,8 @@ describe('handover', () => {
     const before = await needOf('home_chamundi', 'jacket', 'men', 'L');
     const { status, data } = await call('POST', '/api/receivers/home_chamundi/receive-by-code', { key: hk('home_chamundi'), body: { code: ' 2412' } });
     expect(status).toBe(200);
-    expect(data.pledge).toMatchObject({ code: 'WM-2412', status: 'received', donorName: 'Rahul M' });
+    expect(data.pledge).toMatchObject({ status: 'received', donorName: 'Rahul M', confirmedBy: 'code' });
+    expect(data.pledge).not.toHaveProperty('code');
     expect(data.pledge.donorPhone).toBeTruthy();
     expect(data.need).toMatchObject({ received: before.received + 3, pledged: before.pledged - 3, remaining: before.remaining });
     const view = await call('GET', `/api/pledges/home_chamundi/${data.pledge.pledgeId}?code=WM-2412`);
@@ -177,8 +179,9 @@ describe('handover', () => {
   });
 
   it('takes a handover photo and shows it on the receipt', async () => {
-    const pl = (await call('GET', '/api/receivers/home_chamundi/pledges?status=pledged', { key: hk('home_chamundi') })).data
-      .find((p) => p.code === 'WM-2412');
+    const byCode = await call('POST', '/api/receivers/home_chamundi/code-photo-url', { key: hk('home_chamundi'), body: { code: '2412', contentType: 'image/png' } });
+    expect(byCode.status).toBe(200);
+    const pl = { pledgeId: byCode.data.pledgeId };
     const bad = await call('POST', `/api/receivers/home_chamundi/pledges/${pl.pledgeId}/photo-url`, { key: hk('home_chamundi'), body: { contentType: 'image/gif' } });
     expect(bad).toEqual({ status: 400, data: { error: 'Photo must be JPEG, PNG or WebP.' } });
     const { data: up } = await call('POST', `/api/receivers/home_chamundi/pledges/${pl.pledgeId}/photo-url`, { key: hk('home_chamundi'), body: { contentType: 'image/png' } });

@@ -51,13 +51,14 @@ export const api = {
   getPledge: (rid, pid, code) => request('GET', `/api/pledges/${rid}/${pid}`, { query: { code } }),
   cancelPledge: (rid, pid, code) => request('POST', `/api/pledges/${rid}/${pid}/cancel`, { body: { code } }),
   homePledges: (rid, homeKey, status) => request('GET', `/api/receivers/${rid}/pledges`, { homeKey, query: { status } }),
-  receive: (rid, homeKey, pid, photoKey) => request('POST', `/api/receivers/${rid}/pledges/${pid}/receive`, { body: photoKey ? { photoKey } : {}, homeKey }),
+  receive: (rid, homeKey, pid, code, photoKey) => request('POST', `/api/receivers/${rid}/pledges/${pid}/receive`, { body: photoKey ? { code, photoKey } : { code }, homeKey }),
   release: (rid, homeKey, pid) => request('POST', `/api/receivers/${rid}/pledges/${pid}/release`, { body: {}, homeKey }),
   receiveByCode: (rid, homeKey, code, photoKey) => request('POST', `/api/receivers/${rid}/receive-by-code`, { body: photoKey ? { code, photoKey } : { code }, homeKey }),
+  codePhotoUrl: (rid, homeKey, code, contentType) => request('POST', `/api/receivers/${rid}/code-photo-url`, { body: { code, contentType }, homeKey }),
   photoUrl: (rid, homeKey, pid, contentType) => request('POST', `/api/receivers/${rid}/pledges/${pid}/photo-url`, { body: { contentType }, homeKey }),
   /** Upload a handover photo: asks for an upload URL, PUTs the file, returns the photoKey to pass to receive. */
-  async uploadPhoto(rid, homeKey, pid, file) {
-    const t = await api.photoUrl(rid, homeKey, pid, file.type);
+  async uploadPhoto(rid, homeKey, pid, file, code) {
+    const t = code ? await api.codePhotoUrl(rid, homeKey, code, file.type) : await api.photoUrl(rid, homeKey, pid, file.type);
     const target = /^https?:/.test(t.uploadUrl) ? t.uploadUrl : `${BASE}${t.uploadUrl}`;
     let res;
     try {
