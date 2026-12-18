@@ -17,6 +17,18 @@ export const LOCALITIES = {
   },
 };
 
+/** How far the map is tilted, in degrees. Enough to read as 3D, flat enough to still judge distance. */
+const PITCH = 48;
+
+/** True when the reader asked their system for less motion, or the browser can't say. */
+function prefersFlat() {
+  try {
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  } catch {
+    return false;
+  }
+}
+
 const KEY = import.meta.env?.VITE_LOCATION_API_KEY;
 const REGION = import.meta.env?.VITE_AWS_REGION;
 const HAS_AWS_MAP = Boolean(KEY && REGION);
@@ -228,6 +240,7 @@ function AwsMap({ homes, city, selectedId, onSelect, onFail }) {
         ]);
         if (cancelled || !box.current) return;
         const maplibregl = mod.default || mod;
+        const reduceMotion = prefersFlat();   // start already tilted, and never animate the tilt
         // MapLibre finds its worker next to its own file; after bundling it isn't there, so point at the emitted copy.
         if (worker?.default && maplibregl.setWorkerUrl) maplibregl.setWorkerUrl(worker.default);
         libRef.current = maplibregl;
@@ -238,8 +251,12 @@ function AwsMap({ homes, city, selectedId, onSelect, onFail }) {
           container: box.current,
           style: `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Standard/descriptor?key=${KEY}&color-scheme=Light&political-view=IND`,
           center: [lng, lat], zoom: 11.5, attributionControl: { compact: true },
+          // Tilted, so the distance between a donor and a home reads as depth. The tilt is a camera
+          // angle, not an animation, so reduced motion keeps it and only loses the easing below.
+          pitch: reduceMotion ? PITCH : 0, bearing: 0,
         });
-        map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+        // A tilted map can lose north: the compass shows it, and clicking it puts the map back flat.
+        map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
         // If the style or key fails before the map has loaded, fall back to the schematic.
         let loaded = false;
         const giveUp = setTimeout(() => { if (!loaded && !cancelled) onFail(); }, 10000);
@@ -247,7 +264,14 @@ function AwsMap({ homes, city, selectedId, onSelect, onFail }) {
           const status = e?.error?.status;
           if (!loaded || status === 401 || status === 403) { clearTimeout(giveUp); if (!cancelled) onFail(); }
         });
-        map.on('load', () => { loaded = true; clearTimeout(giveUp); if (!cancelled) setReady(true); });
+        map.on('load', () => {
+          loaded = true;
+          clearTimeout(giveUp);
+          if (cancelled) return;
+          setReady(true);
+          // One easing tilt into the 3D view, so the change of angle is legible rather than abrupt.
+          if (!reduceMotion) map.easeTo({ pitch: PITCH, duration: 900, essential: false });
+        });
         mapRef.current = map;
       } catch {
         if (!cancelled) onFail();
