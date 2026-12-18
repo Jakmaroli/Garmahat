@@ -12,6 +12,7 @@ import { api } from '../lib/api';
 import { RECEIVER_TYPE, itemLabel } from '../lib/labels';
 import { usePolling } from '../lib/usePolling';
 import NeedRow from '../components/NeedRow';
+import Tonight from '../components/Tonight';
 import NeedsMap from '../components/NeedsMap';
 import PledgeDialog from '../components/PledgeDialog';
 import { Count, Stagger, StaggerItem } from '../components/motion';
@@ -106,11 +107,12 @@ export default function NeedsBoard({ query = {} }) {
 
   const key = `${city}|${type}|${category}`;
   const { data, error, at, reload } = usePolling(async () => {
-    const [needs, receivers] = await Promise.all([
+    const [needs, receivers, stats] = await Promise.all([
       api.needs({ city, type: type === 'all' ? undefined : type, category: category === 'all' ? undefined : category }),
       api.receivers(city),
+      api.stats(city).catch(() => null),   // the forecast line is a nicety: never fail the board for it
     ]);
-    return { key, needs, receivers };
+    return { key, needs, receivers, tonight: stats?.tonight };
   }, [key], 10000);
 
   const current = data && data.key === key ? data : null;
@@ -167,6 +169,7 @@ export default function NeedsBoard({ query = {} }) {
         <div className="board-hero__text">
           <h1>What homes need</h1>
           <p>Night shelters, children's homes and old age homes list exact sizes. When someone pledges, the counts drop for everyone.</p>
+          <Tonight tonight={current?.tonight} city={city} tone="dark" />
         </div>
         <div className="board-hero__total" aria-live="off">
           {groups ? <Count countUp value={total} className="figure board-hero__figure" /> : <span className="figure board-hero__figure">&nbsp;</span>}
