@@ -596,7 +596,12 @@ export function createDemoApi({ store = new MemoryStore(), photos = new PhotoSto
 
     getPledge: (event, body, params) => {
       const p = donorPledge(params, q(event).code ?? '');
-      return [200, donorView(p, store.getReceiver(params.rid))];
+      const home = store.getReceiver(params.rid);
+      const view = donorView(p, home);
+      // Same rule as the Python API: the home's number goes only here, behind the donor's code, and
+      // only while the pledge is open. publicReceiver() strips it everywhere else.
+      if (p.status === 'pledged' && home.phone) view.receiver.phone = home.phone;
+      return [200, view];
     },
 
     lookupPledges: (event, body) => {

@@ -299,3 +299,36 @@ describe('persistence and simulated donors', () => {
     expect(invariantHolds()).toBe(true);
   });
 });
+
+describe("the home's phone", () => {
+  // The sample donor's open pledge, which the README gives the code WM-2412.
+  const openPledge = async () => demo.store.listPledges({ receiverId: 'home_chamundi' }).find((p) => p.code === 'WM-2412');
+
+  it('reaches a donor with the right code on an open pledge, and nowhere else', async () => {
+    const p = await openPledge();
+    const home = demo.store.getReceiver('home_chamundi');
+    expect(home.phone).toBeTruthy();
+
+    const ok = await call('GET', `/api/pledges/home_chamundi/${p.pledgeId}?code=WM-2412`);
+    expect(ok.status).toBe(200);
+    expect(ok.data.receiver.phone).toBe(home.phone);
+
+    const wrong = await call('GET', `/api/pledges/home_chamundi/${p.pledgeId}?code=WM-0000`);
+    expect(wrong.status).toBe(403);
+    expect(JSON.stringify(wrong.data)).not.toContain(home.phone);
+
+    for (const path of ['/api/receivers', '/api/receivers/home_chamundi', '/api/needs']) {
+      expect(JSON.stringify((await call('GET', path)).data)).not.toContain(home.phone);
+    }
+    const mine = await call('GET', '/api/receivers/home_chamundi/pledges', { key: hk('home_chamundi') });
+    expect(JSON.stringify(mine.data)).not.toContain(home.phone);
+  });
+
+  it('is not given once the pledge is delivered', async () => {
+    const p = await openPledge();
+    await call('POST', '/api/receivers/home_chamundi/receive-by-code', { key: hk('home_chamundi'), body: { code: 'WM-2412' } });
+    const after = await call('GET', `/api/pledges/home_chamundi/${p.pledgeId}?code=WM-2412`);
+    expect(after.status).toBe(200);
+    expect(after.data.receiver).not.toHaveProperty('phone');
+  });
+});
