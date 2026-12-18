@@ -8,8 +8,8 @@ Everything here runs from **Windows PowerShell**. You need:
   `sam build --use-container` (needs Docker Desktop).
 - Node.js 22 (only for building the web app on your own machine; Amplify builds it in the cloud otherwise)
 
-What gets created (one CloudFormation stack, `garmahat`): an HTTP API, three Lambda functions (API,
-15-minute expiry job, one-off seeder), one DynamoDB table, one private S3 bucket for handover photos,
+What gets created (one CloudFormation stack, `garmahat`): an HTTP API, four Lambda functions (API,
+15-minute expiry job, nightly forecast job, one-off seeder), one DynamoDB table, one private S3 bucket for handover photos,
 one Amazon Location API key for the browser map, and their IAM roles and log groups. The web app goes on
 Amplify Hosting. See [ARCHITECTURE.md](ARCHITECTURE.md) for why each piece is there.
 
@@ -84,6 +84,7 @@ dependencies are in `backend/requirements.txt`. Answer the guided prompts like t
 | Stack Name [garmahat] | Enter |
 | AWS Region [ap-south-1] | Enter |
 | Parameter AllowedOrigin [*] | Enter for now (you'll lock it to the Amplify URL in step 6) |
+| Parameter ColdAtOrBelowC [16] | Enter (a night is marked cold at or below this many °C) |
 | Parameter BedrockModelId [] | `in.anthropic.claude-haiku-4-5-20251001-v1:0`, or Enter to leave AI off |
 | Parameter AdminKey | a long random string (see below), or Enter to disable admin routes |
 | Confirm changes before deploy [Y/n] | `Y` |
@@ -140,10 +141,21 @@ never point real homes at this table without deleting the samples first (or rede
 Running the command again does nothing; to load a second copy anyway, put `{"force": true}` in a file
 `force.json` and run `sam remote invoke SeedFunction --stack-name garmahat --region ap-south-1 --event-file force.json`.
 
+## 4b. Fetch tonight's forecast (optional, but do it before you record)
+
+The forecast job runs itself at 17:30 IST every evening. To fill the figures straight away:
+
+```powershell
+sam remote invoke WeatherFunction --stack-name garmahat --region ap-south-1
+```
+
+It prints the low it stored for each city. The landing page and the needs board then show "Tonight ... °C".
+If a city fails, nothing is shown for it: the app never prints a forecast it doesn't have.
+
 ## 5. Get the map key
 
-The browser map needs an Amazon Location API key (it can only fetch map tiles and do address
-autocomplete; it can't touch your data).
+The browser map needs an Amazon Location API key. It can only load the map (style, tiles, fonts);
+it can't look up addresses or touch your data. Address lookups happen in the Lambda.
 
 ```powershell
 $mapKey = aws location describe-key --key-name garmahat-web-maps --region ap-south-1 --query Key --output text
@@ -152,7 +164,7 @@ $mapKey
 
 The app's map style URL is
 `https://maps.geo.ap-south-1.amazonaws.com/v2/styles/Standard/descriptor?key=<key>&color-scheme=Light&political-view=IND`
-(MapLibre loads tiles, fonts and sprites from there; only `geo-maps:GetTile` needs to be allowed on the key).
+(MapLibre loads tiles, fonts and sprites from there. The key allows `geo-maps:*`, which is just those two map actions on the one Maps provider.)
 
 ## 6. Host the web app on Amplify
 
@@ -227,7 +239,8 @@ Free Tier credits (up to US$200 for 12 months) that cover all of the below.
 - **Amazon Bedrock**: pay per token, no free tier. Claude Haiku 4.5 is one of the cheapest Claude models;
   one parse is roughly a thousand tokens, so even a busy demo day is well under a dollar. Check the Bedrock
   pricing page for the current rate. Leave `BedrockModelId` empty to spend nothing.
-- **EventBridge** scheduled rule: free. **CloudWatch Logs**: kept 14 days (7 for the seeder).
+- **Open-Meteo**: free for non-commercial use, no key. Two calls a day.
+- **EventBridge** scheduled rules: free. **CloudWatch Logs**: kept 14 days (7 for the seeder).
 - **Amplify Hosting**: build minutes, storage and data transfer have a free allowance that a demo stays inside.
 
 Set a budget alert anyway: AWS console > **Billing and Cost Management > Budgets > Create budget >
@@ -259,5 +272,14 @@ the deployment artifacts SAM uploaded. Then delete the Amplify app: AWS Amplify 
 - **Geocode results say `source: "built-in"`**: the Amazon Location call failed and the app fell back to
   its built-in locality table; the logs show why.
 - **`sam build` says python3.12 was not found**: install Python 3.12, or run `sam build --use-container`.
+- **Home dashboard says "Too many wrong codes"** (HTTP 429): a home gets 10 tries per 15 minutes at a donor's
+  code (the code is 4 digits, so unlimited tries would let anyone guess it). A correct code resets the count;
+  otherwise it clears 15 minutes after the first try.
+- **No "Tonight" line on the landing page**: run the WeatherFunction command above and read its output. Lambda
+  needs outbound internet for Open-Meteo, which it has by default (don't put these functions in a VPC). The app
+  also hides a stored forecast older than about 30 hours.
+- **Map is flat, or the compass is missing**: the map is tilted to 48 degrees on load, and a reader who has
+  asked their system for less motion gets the same angle without the easing. Clicking the compass puts it back
+  flat and north-up.
 - **Map is blank**: check `VITE_LOCATION_API_KEY` and `VITE_AWS_REGION` were set *before* the build, and
   that the key's referer restriction (set when `AllowedOrigin` isn't `*`) matches your site.
