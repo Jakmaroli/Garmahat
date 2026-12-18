@@ -1,0 +1,60 @@
+/* Pledge dialog: a short ruled form. Big figure for the quantity, the code set huge in DM Mono on success. */
+.pd { display: flex; flex-direction: column; min-height: 0; background: var(--color-paper); color: var(--color-ink); }
+.pd .astryx-dialog-header { padding: 1.1rem 1.25rem 0.9rem; border-bottom: var(--rule-ink) solid var(--color-rule-ink); }
+.pd .astryx-dialog-header h2 { font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; line-height: 1; letter-spacing: 0; }
+.pd__body { padding: 0 1.25rem; overflow-y: auto; min-height: 0; }
+.pd__sec { padding-block: 1.1rem; border-bottom: var(--rule-hair) solid var(--color-rule); display: grid; gap: 0.6rem; }
+.pd__sec:last-child { border-bottom: 0; }
+.pd__h { margin: 0; font-family: var(--font-body); font-weight: 600; font-size: 1rem; }
+.pd__hint { margin: 0; color: var(--color-muted); font-size: 0.875rem; line-height: 1.45; }
+.pd__err { margin: 0; color: var(--color-urgent); font-size: 0.875rem; font-weight: 500; }
+.pd__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.pd__grid { grid-template-columns: 1fr; }
+@media (min-width: 34rem) { .pd__grid { grid-template-columns: 1fr 1fr; align-items: start; } .pd__span { grid-column: 1 / -1; } }
+.pd__prefix { font-family: var(--font-figure); font-size: 0.9rem; color: var(--color-ink-2); }
+.pd__pickup { margin-top: 0.25rem; }
+
+/* Quantity: the figure is the point. */
+.pd__qty { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.pd__stepper { display: flex; align-items: center; gap: 0.5rem; }
+.pd__stepper button { min-width: 44px; min-height: 44px; }
+.pd__sign { font-size: 1.4rem; line-height: 1; font-weight: 500; }
+.pd__qty-figure { font-size: 3.5rem; min-width: 2.2ch; text-align: center; line-height: 0.9; }
+
+/* Race: someone pledged first. Ruled, not a toast: it stays until they act. */
+.pd__race { margin-top: 1rem; padding: 0.85rem 1rem; background: var(--color-paper-2); border-left: 4px solid var(--color-urgent); }
+.pd__race-title { margin: 0; font-weight: 600; font-size: 1.0625rem; }
+.pd__race-text { margin: 0.25rem 0 0; color: var(--color-ink-2); font-size: 0.9375rem; }
+.pd__body > .astryx-banner, .pd__body > [class*="banner"] { margin-top: 1rem; }
+
+/* Day and time chips: native radios, square, indigo when chosen. */
+.pd__chips { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; min-width: 0; }
+.pd__days { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+@media (min-width: 34rem) { .pd__days { flex-wrap: wrap; overflow-x: visible; } }
+.pd__chip { position: relative; display: grid; justify-items: center; align-content: center; min-height: 44px; min-width: 4.25rem; padding: 0.35rem 0.6rem;
+  border: var(--rule-hair) solid var(--color-rule-ink); background: var(--color-paper); cursor: pointer; flex: 0 0 auto;
+  transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.pd__chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.pd__chip-main { font-weight: 600; font-size: 0.9375rem; line-height: 1.15; }
+.pd__chip-sub { font-size: 0.75rem; color: var(--color-muted); line-height: 1.15; }
+.pd__chip--time { min-width: 0; justify-items: start; }
+.pd__chip:hover { background: var(--color-paper-2); }
+.pd__chip:has(input:checked) { background: var(--color-indigo); color: var(--color-indigo-ink); border-color: var(--color-indigo); }
+.pd__chip:has(input:checked) .pd__chip-sub { color: var(--color-indigo-ink); }
+.pd__chip:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.pd__foot { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; padding: 0.9rem 1.25rem; border-top: var(--rule-ink) solid var(--color-rule-ink); background: var(--color-paper); }
+.pd__foot > * { min-height: 44px; }
+
+/* Success */
+.pd__code-block { display: grid; gap: 0.35rem; padding-block: 1.25rem 1.1rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.pd__code-label { font-size: 0.875rem; color: var(--color-muted); }
+.pd__code { display: block; font-family: var(--font-figure); font-size: clamp(3rem, 15vw, 4.5rem); line-height: 1; letter-spacing: 0.02em; color: var(--color-indigo); transform-origin: left center; font-variant-numeric: tabular-nums; }
+.pd__code-help { margin: 0.35rem 0 0; font-size: 1rem; font-weight: 500; max-width: 30rem; }
+.pd__facts { margin: 0; padding-block: 0.25rem 0.75rem; }
+.pd__facts > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.75rem; padding-block: 0.65rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.pd__facts dt { color: var(--color-muted); font-size: 0.875rem; }
+.pd__facts dd { margin: 0; font-weight: 500; }
+.pd--done .pd__body > .pd__hint { padding-bottom: 1rem; }
+/* The title takes focus when the dialog opens (Astryx); it isn't a control, so no ring on it. */
+.pd .astryx-dialog-header h2:focus-visible { outline: none; }
