@@ -10,7 +10,7 @@ import '@fontsource/hanken-grotesk/500.css';
 import '@fontsource/dm-mono/400.css';
 import './styles/tokens.css';
 import './styles/app.css';
-import './styles/depth.css';
+import './components/3d/depth.css';
 import { MotionConfig } from 'motion/react';
 import App from './App';
 

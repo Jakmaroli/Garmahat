@@ -1,7 +1,7 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import Tonight from '../components/Tonight';
-import HeroScene from '../components/HeroScene';
+import HeroScene from '../components/3d/HeroScene';
 import { api } from '../lib/api';
 import { itemLabel } from '../lib/labels';
 import { usePolling } from '../lib/usePolling';
