@@ -61,3 +61,7 @@
 .footer__end { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; }
 .footer__admin { color: inherit; display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-underline-offset: 0.2em; }
 .footer__admin:hover { color: var(--color-ink); }
+
+/* Preview build only: says plainly that the homes are sample data. */
+.demo-note { margin: 0; padding: 0.5rem 1rem; background: var(--color-ink); color: var(--color-paper); font-size: 0.8125rem; line-height: 1.4; }
+.demo-note .num { font-family: var(--font-figure); }

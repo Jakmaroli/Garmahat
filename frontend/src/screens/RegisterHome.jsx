@@ -261,7 +261,7 @@ export default function RegisterHome() {
 
         <Section n="4" title="Contact" error={sectionErr('phone')}>
           <TextInput label="Phone number" htmlName="phone" type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={set('phone')} isRequired
-            description="Only shown to a donor after they pledge, so they can call if they can't find you." status={status('phone')}
+            description="Not shown to donors. Garmahat uses it only to check that your home is real." status={status('phone')}
             placeholder="e.g. 98450 12345" controlClassName="reg__short" />
         </Section>
 

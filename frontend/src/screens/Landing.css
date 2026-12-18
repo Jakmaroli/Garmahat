@@ -47,7 +47,8 @@
 }
 .hero__stat { margin: 0.5rem 0 0; display: grid; gap: 0.35rem; }
 .hero__figure {
-  display: block;
+  display: grid;
+  justify-items: start;
   font-size: clamp(7rem, 40vw, 17rem);
   font-weight: 900;
   line-height: 0.84;

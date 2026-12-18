@@ -57,7 +57,7 @@
 .btn-paper:disabled { cursor: progress; opacity: 0.8; }
 .btn-paper--big { min-height: 3.5rem; font-size: 1.1875rem; width: 100%; }
 
-.received { display: grid; gap: 1rem; background: var(--color-paper); color: var(--color-ink); padding: 1.25rem; transform-origin: center top; }
+.received { display: grid; gap: 1rem; background: var(--color-paper); color: var(--color-ink); --color-text-primary: var(--color-ink); --color-text-secondary: var(--color-ink-2); padding: 1.25rem; transform-origin: center top; }
 .received__what { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(1.75rem, 7vw, 2.5rem); line-height: 1; }
 .received__figures { display: grid; grid-template-columns: 1fr 1fr; border-top: var(--rule-ink) solid var(--color-rule-ink); }
 .received__figures > div { display: grid; gap: 0.2rem; padding-top: 0.6rem; }

@@ -72,7 +72,7 @@ function HeroFigure({ stats }) {
       <Count countUp value={still} className="figure hero__figure" duration={0.7} aria-hidden="true" />
       <span className="landing-sr">{still.toLocaleString('en-IN')}</span>
       <span className="hero__caption">
-        pieces of warm clothing still needed by {s.homes} {s.homes === 1 ? 'home' : 'homes'}{where}, tonight.
+        pieces of warm clothing still needed by {s.homes} {s.homes === 1 ? 'home' : 'homes'}{where}.
       </span>
     </p>
   );
@@ -174,7 +174,7 @@ const CHECKS = [
 const AWS = [
   ['AWS Amplify Hosting', 'Serves this app from a CDN and rebuilds it on every push.'],
   ['Amazon API Gateway', 'The one public door for the API, with throttling so a runaway script can\'t run up costs.'],
-  ['AWS Lambda', 'Runs the whole API, plus a scheduled job, and costs nothing while idle.'],
+  ['AWS Lambda', 'Runs the whole API, plus a scheduled job, and costs almost nothing while idle.'],
   ['Amazon DynamoDB', 'Stores homes, needs and pledges; one transaction takes a pledge so counts never go over.'],
   ['Amazon Location Service', 'Turns a typed locality into a place, so you see the nearest homes that need what you have.'],
   ['Amazon Bedrock', 'Reads a home\'s plain note, or your description of your pile, into exact items and sizes.'],

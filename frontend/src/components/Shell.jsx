@@ -42,6 +42,11 @@ export default function Shell({ route, children }) {
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>
         Skip to content
       </a>
+      {import.meta.env.VITE_DEMO === '1' ? (
+        <p className="demo-note">
+          Preview with made-up sample homes. Everything stays in this browser. To try the home side, sign in as <span className="num">home_chamundi</span> with key <span className="num">demo-key-home_chamundi</span>.
+        </p>
+      ) : null}
       <header className={`topbar${onBlock ? ' topbar--block' : ''}${open ? ' topbar--open' : ''}`} onBlur={onHeaderBlur}>
         <div className="topbar__inner">
           <a className="wordmark" href="#/" aria-current={onBlock ? 'page' : undefined}>Garmahat</a>
