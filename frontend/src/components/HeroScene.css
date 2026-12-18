@@ -1,0 +1,90 @@
+/* The 3D hero scene: layered floating paper cards on separate Z planes. */
+.herosc {
+  position: relative;
+  min-height: 24rem;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+
+.herosc__stage {
+  position: relative;
+  width: min(30rem, 92%);
+  aspect-ratio: 5 / 4;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 220ms var(--ease-out);
+  z-index: 1;
+}
+
+.herosc__card {
+  position: absolute;
+  display: grid;
+  gap: 0.4rem;
+  padding: 1.1rem 1.25rem;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-float);
+  transform-style: preserve-3d;
+}
+
+.herosc__label {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+.herosc__labelsm { font-size: 0.8125rem; color: var(--color-muted); }
+
+/* The live-need card: front-most, largest. */
+.herosc__card--need {
+  left: 2%;
+  top: 8%;
+  width: 66%;
+  transform: translateZ(80px);
+  border-top: 3px solid var(--color-indigo);
+}
+.herosc__need { font-weight: 600; font-size: 1.0625rem; line-height: 1.2; }
+.herosc__fig { font-size: 3.25rem; line-height: 0.9; color: var(--color-indigo); }
+.herosc__bar { display: block; height: 6px; background: var(--color-paper-3); border-radius: var(--radius-pill); overflow: hidden; }
+.herosc__bar > span { display: block; height: 100%; background: var(--color-pledged); border-radius: inherit; }
+
+/* The code card: mid depth, upper right. */
+.herosc__card--code {
+  right: 0;
+  top: -4%;
+  transform: translateZ(140px);
+  background: var(--grad-indigo);
+  color: var(--color-indigo-ink);
+}
+.herosc__card--code .herosc__label { color: color-mix(in oklab, var(--color-indigo-ink) 75%, transparent); }
+.herosc__code {
+  font-family: var(--font-figure);
+  font-size: 1.5rem;
+  letter-spacing: 0.06em;
+}
+
+/* The delivered stamp: lower, nearest depth, slight rotate. */
+.herosc__card--done {
+  left: 14%;
+  bottom: 2%;
+  transform: translateZ(170px) rotate(-5deg);
+  justify-items: start;
+}
+.herosc__stamp {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--color-done);
+  border: 2px solid var(--color-done);
+  border-radius: 8px;
+  padding: 0.2rem 0.6rem;
+}
+
+@media (max-width: 64rem) {
+  .herosc { min-height: 20rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .herosc__stage { transform: none; }
+}
