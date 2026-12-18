@@ -1,5 +1,6 @@
 node_modules/
 dist/
+demo-dist/
 .aws-sam/
 __pycache__/
 *.pyc
@@ -8,3 +9,5 @@ __pycache__/
 .env.local
 samconfig.local.toml
 screenshots/tmp/
+*.zip
+_zipout/
