@@ -1,0 +1,33 @@
+# AWS Amplify Hosting build spec for the Garmahat web app (React + Vite).
+# The app lives in frontend/ of the repo, so this is a monorepo-style spec with appRoot: frontend.
+# Amplify looks for amplify.yml at the repository root: either copy this file there, or paste it
+# into Amplify console > Hosting > Build settings > Edit. Also set the environment variable
+# AMPLIFY_MONOREPO_APP_ROOT=frontend (the console sets it for you when you tick "My app is a monorepo").
+#
+# Environment variables (Amplify console > Hosting > Environment variables). Vite bakes any
+# VITE_* variable into the bundle at build time, so redeploy after changing one:
+#   VITE_API_URL           ApiUrl output of `sam deploy`, no trailing slash
+#   VITE_LOCATION_API_KEY  value printed by the GetLocationApiKeyCommand output (browser map key)
+#   VITE_AWS_REGION        ap-south-1
+version: 1
+applications:
+  - appRoot: frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            # Vite 8 needs Node 20.19+ or 22.12+.
+            - nvm install 22 && nvm use 22
+            - node --version
+            - npm ci
+        build:
+          commands:
+            - 'if [ -z "$VITE_API_URL" ]; then echo "VITE_API_URL is not set: the app will call /api on its own domain and fail. Set it in Amplify environment variables."; fi'
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
