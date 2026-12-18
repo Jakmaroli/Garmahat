@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import './NeedsMap.css';
+import { LOAD_TIMEOUT_MS, isStyleAuthFailure } from './mapFallback';
 
 // Approximate locality centres, copied from backend/src/geo.py LOCALITIES (keep in step).
 export const LOCALITIES = {
@@ -257,12 +258,12 @@ function AwsMap({ homes, city, selectedId, onSelect, onFail }) {
         });
         // A tilted map can lose north: the compass shows it, and clicking it puts the map back flat.
         map.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right');
-        // If the style or key fails before the map has loaded, fall back to the schematic.
+        // Fall back to the schematic only when the key or style is refused (401/403 on the style
+        // request) or the map never loads. A stray tile, sprite or glyph error is MapLibre's to retry.
         let loaded = false;
-        const giveUp = setTimeout(() => { if (!loaded && !cancelled) onFail(); }, 10000);
+        const giveUp = setTimeout(() => { if (!loaded && !cancelled) onFail(); }, LOAD_TIMEOUT_MS);
         map.on('error', (e) => {
-          const status = e?.error?.status;
-          if (!loaded || status === 401 || status === 403) { clearTimeout(giveUp); if (!cancelled) onFail(); }
+          if (isStyleAuthFailure(e?.error)) { clearTimeout(giveUp); if (!cancelled) onFail(); }
         });
         map.on('load', () => {
           loaded = true;
