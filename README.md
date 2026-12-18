@@ -26,6 +26,9 @@ Things that make it more than a donation form:
   transaction checks `remaining >= qty`, so one wins and the other is told "0 left" at once.
 - **Only the donor's code confirms a handover.** Homes never see codes in the app or the API. Codes are 4
   digits, so a home gets 10 tries per 15 minutes; after that the API answers 429 until the window ends.
+- **One donor can't corner a need.** A phone number can hold open at most half a need (minimum 5
+  pieces) and 3 pledges at once, so nobody can pledge a need to zero over and over and keep real
+  donors off it. Someone with more phone numbers still could: this raises the cost, it isn't a wall.
 - **Pledges don't sit forever.** An EventBridge job every 15 minutes releases pledges 24 hours after their
   slot, so the pieces go back on the board.
 - **Tonight's cold is a real number.** A nightly Lambda stores the forecast low per city from Open-Meteo. The
@@ -93,7 +96,7 @@ Cost: see section 7 of DEPLOY.md. Tear down with `sam delete`.
 ## Tests
 
 ```powershell
-cd backend;  python -m pytest -q          # 433 API, store, matching, parser, photo, code-limit and forecast tests
+cd backend;  python -m pytest -q          # 444 API, store, matching, parser, photo, code-limit, pledge-cap and forecast tests
 cd frontend; npm test                     # 44 tests of the in-browser API port, the forecast and the forecast line
 cd frontend; npm run e2e                  # 21 browser tests (needs Playwright + Chromium)
 ```
@@ -119,6 +122,10 @@ social-service records. It is not a tax receipt: 80G deductions are for money do
 
 **What if two people pledge the last jackets at once?** One DynamoDB transaction per pledge with a
 condition `remaining >= qty`. One wins; the other sees 0 left straight away.
+
+**Can one person block a need by pledging it all?** Not from one phone number: it may hold at most half
+the need open (minimum 5 pieces), across at most 3 pledges. Hand over or cancel, and the allowance frees
+up. Someone with several numbers could still do it, and the app doesn't claim otherwise.
 
 **What if a donor doesn't come?** The home can release the pledge; otherwise the expiry job releases it 24
 hours after the slot.

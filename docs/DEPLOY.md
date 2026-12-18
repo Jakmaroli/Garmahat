@@ -272,6 +272,9 @@ the deployment artifacts SAM uploaded. Then delete the Amplify app: AWS Amplify 
 - **Geocode results say `source: "built-in"`**: the Amazon Location call failed and the app fell back to
   its built-in locality table; the logs show why.
 - **`sam build` says python3.12 was not found**: install Python 3.12, or run `sam build --use-container`.
+- **A donor is told they already have pieces on the way**: one phone number may hold open at most half
+  a need (minimum 5 pieces) and 3 pledges. Use another number, or hand over or cancel what's open. When
+  demonstrating the two-donor race, give each window its own phone number.
 - **Home dashboard says "Too many wrong codes"** (HTTP 429): a home gets 10 tries per 15 minutes at a donor's
   code (the code is 4 digits, so unlimited tries would let anyone guess it). A correct code resets the count;
   otherwise it clears 15 minutes after the first try.
