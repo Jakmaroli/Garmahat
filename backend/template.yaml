@@ -1,0 +1,328 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Garmahat - matches warm clothes to night shelters, children's homes and old age homes by exact size.
+  HTTP API + one Python Lambda, DynamoDB single table, S3 handover photos, Amazon Location (Places v2
+  geocoding, Maps v2 tiles via an API key), optional Amazon Bedrock, and a 15-minute expiry job.
+  Deploy in ap-south-1 (Mumbai): sam build && sam deploy --guided
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: >
+      Origin of the web app allowed by CORS, e.g. https://main.d123abc.amplifyapp.com (no trailing slash).
+      "*" allows any origin. When set to a real origin, the map API key is also limited to that site.
+  BedrockModelId:
+    Type: String
+    Default: ""
+    Description: >
+      Bedrock model or inference profile ID used by the AI parsers, e.g.
+      in.anthropic.claude-haiku-4-5-20251001-v1:0 (India geography, stays in ap-south-1/ap-south-2).
+      Empty turns AI off and the rule-based parser is used.
+  AdminKey:
+    Type: String
+    Default: ""
+    NoEcho: true
+    Description: Secret for admin routes (x-admin-key header), e.g. marking a home verified. Empty disables admin routes.
+
+Conditions:
+  HasOrigin: !Not [!Equals [!Ref AllowedOrigin, "*"]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures:
+      - arm64
+    CodeUri: src/
+    MemorySize: 512
+    Timeout: 15
+    Tags:
+      app: garmahat
+
+Resources:
+  # ------------------------------------------------------------------ data
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+        - AttributeName: GSI1PK
+          AttributeType: S
+        - AttributeName: GSI1SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: GSI1
+          KeySchema:
+            - AttributeName: GSI1PK
+              KeyType: HASH
+            - AttributeName: GSI1SK
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: false
+      SSESpecification:
+        SSEEnabled: false # AWS owned key: encrypted at rest, no KMS cost
+      Tags:
+        - Key: app
+          Value: garmahat
+
+  PhotoBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods:
+              - PUT
+              - GET
+            AllowedOrigins:
+              - !Ref AllowedOrigin
+            AllowedHeaders:
+              - "*"
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireHandoverPhotos
+            Status: Enabled
+            Prefix: photos/
+            ExpirationInDays: 90
+          - Id: AbortStalledUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+      Tags:
+        - Key: app
+          Value: garmahat
+
+  PhotoBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref PhotoBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt PhotoBucket.Arn
+              - !Sub "${PhotoBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # ------------------------------------------------------------------ API
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowHeaders:
+          - content-type
+          - x-home-key
+          - x-admin-key
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - PUT
+          - OPTIONS
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 25
+      Tags:
+        app: garmahat
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Garmahat HTTP API (router in app.py)
+      Handler: app.handler
+      LoggingConfig:
+        LogGroup: !Ref ApiFunctionLogs
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+          PHOTO_BUCKET: !Ref PhotoBucket
+          USE_AMAZON_LOCATION: "1"
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          ADMIN_KEY: !Ref AdminKey
+          ALLOW_ORIGIN: !Ref AllowedOrigin
+          SEED: "0"
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+        - Statement:
+            - Sid: HandoverPhotos
+              Effect: Allow
+              Action:
+                - s3:PutObject
+                - s3:GetObject
+              Resource: !Sub "${PhotoBucket.Arn}/photos/*"
+            - Sid: AmazonLocationPlaces
+              Effect: Allow
+              Action:
+                - geo-places:Geocode
+                - geo-places:SearchText
+              Resource: !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
+            - Sid: BedrockInvoke
+              # Converse is authorised by bedrock:InvokeModel (ConverseStream by InvokeModelWithResponseStream).
+              # Cross-Region inference profiles (in., global.) route to foundation models in other Regions.
+              Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:*::foundation-model/*"
+                - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:inference-profile/*"
+                - !Sub "arn:${AWS::Partition}:bedrock:*:${AWS::AccountId}:application-inference-profile/*"
+                - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:project/*"
+            - Sid: BedrockMarketplaceFirstUse
+              # Lets the first Bedrock call create the model's Marketplace subscription. Only via Bedrock.
+              Effect: Allow
+              Action:
+                - aws-marketplace:ViewSubscriptions
+                - aws-marketplace:Subscribe
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  aws:CalledViaLast: bedrock.amazonaws.com
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /api/{proxy+}
+            Method: ANY
+            TimeoutInMillis: 20000
+
+  ApiFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-api"
+      RetentionInDays: 14
+
+  # ------------------------------------------------------------------ jobs
+  ExpireFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: Every 15 minutes, releases pledges nobody delivered within 24 h of their slot
+      Handler: expire.handler
+      LoggingConfig:
+        LogGroup: !Ref ExpireFunctionLogs
+      Timeout: 60
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+      Events:
+        Every15Minutes:
+          Type: Schedule
+          Properties:
+            Schedule: rate(15 minutes)
+            Description: Release undelivered Garmahat pledges
+            Enabled: true
+
+  ExpireFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-expire"
+      RetentionInDays: 14
+
+  SeedFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Description: >
+        One-off - loads FICTIONAL sample homes and needs for the demo.
+        Run: sam remote invoke SeedFunction --stack-name <stack> --region ap-south-1
+      Handler: seed_handler.handler
+      LoggingConfig:
+        LogGroup: !Ref SeedFunctionLogs
+      Timeout: 60
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref Table
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref Table
+
+  SeedFunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-seed"
+      RetentionInDays: 7
+
+  # ------------------------------------------------------------------ maps (browser)
+  MapApiKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: !Sub "${AWS::StackName}-web-maps"
+      Description: Browser key for the Garmahat needs map (Maps v2 tiles) and address autocomplete
+      NoExpiry: true
+      ForceUpdate: true
+      ForceDelete: true
+      Restrictions:
+        AllowActions:
+          - geo-maps:GetTile
+          - geo-maps:GetStaticMap
+          - geo-places:Autocomplete
+          - geo-places:Suggest
+          - geo-places:Geocode
+        AllowResources:
+          - !Sub "arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default"
+          - !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
+        AllowReferers: !If
+          - HasOrigin
+          - - !Sub "${AllowedOrigin}/*"
+          - !Ref AWS::NoValue
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the API. Set it as VITE_API_URL in Amplify (the app adds /api/... itself).
+    Value: !Sub "https://${HttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}"
+  TableName:
+    Description: DynamoDB table
+    Value: !Ref Table
+  PhotoBucket:
+    Description: Private S3 bucket for handover photos (presigned uploads, deleted after 90 days)
+    Value: !Ref PhotoBucket
+  LocationApiKeyName:
+    Description: Amazon Location API key name for the browser map
+    Value: !Ref MapApiKey
+  Region:
+    Description: Region to set as VITE_AWS_REGION
+    Value: !Ref AWS::Region
+  GetLocationApiKeyCommand:
+    Description: Run this to print the map key value, then set it as VITE_LOCATION_API_KEY in Amplify
+    Value: !Sub "aws location describe-key --key-name ${MapApiKey} --region ${AWS::Region} --query Key --output text"
+  SeedCommand:
+    Description: Run once to load the fictional sample homes for the demo
+    Value: !Sub "sam remote invoke SeedFunction --stack-name ${AWS::StackName} --region ${AWS::Region}"

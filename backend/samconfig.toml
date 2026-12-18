@@ -1,0 +1,33 @@
+# AWS SAM CLI config for Garmahat. `sam deploy --guided` rewrites the [default.deploy] section
+# with your answers; the values below are sensible defaults for Mumbai.
+version = 0.1
+
+[default.global.parameters]
+stack_name = "garmahat"
+region = "ap-south-1"
+
+[default.build.parameters]
+# Dependencies live in backend/requirements.txt, not in src/, so point sam build at them.
+manifest = "requirements.txt"
+cached = true
+parallel = true
+
+[default.validate.parameters]
+lint = true
+
+[default.deploy.parameters]
+stack_name = "garmahat"
+region = "ap-south-1"
+resolve_s3 = true
+s3_prefix = "garmahat"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+parameter_overrides = "AllowedOrigin=\"*\" BedrockModelId=\"\""
+
+[default.remote_invoke.parameters]
+stack_name = "garmahat"
+region = "ap-south-1"
+
+[default.delete.parameters]
+stack_name = "garmahat"
+region = "ap-south-1"

@@ -1,0 +1,4 @@
+# Lambda runtime dependencies for backend/src (packaged by `sam build`).
+# boto3 >= 1.35.52 is needed for Amazon Location Places v2 (the "geo-places" client).
+# The Lambda Python 3.12 runtime ships an older boto3, so we pin our own.
+boto3==1.45.3
