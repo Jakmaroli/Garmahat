@@ -8,6 +8,7 @@ import { RECEIVER_TYPE, itemLabel } from '../lib/labels';
 import { usePolling } from '../lib/usePolling';
 import NeedRow from '../components/NeedRow';
 import PledgeDialog from '../components/PledgeDialog';
+import Directions from '../components/Directions';
 import { Count, Reveal, Stagger, StaggerItem } from '../components/motion';
 import './HomePublic.css';
 
@@ -187,6 +188,7 @@ export default function HomePublic({ receiverId }) {
         <Reveal as="aside" className="home-side" aria-label="Drop-off details">
           <HoursTable hours={home.dropoffHours} />
           <p className="home-side__address">{home.address}</p>
+          <Directions home={home} />
           <p className="home-side__note">Bring your pledge code. The home enters it when you hand the clothes over, and your receipt turns to Delivered.</p>
         </Reveal>
       </div>
