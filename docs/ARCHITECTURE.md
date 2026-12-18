@@ -1,7 +1,7 @@
 # Garmahat on AWS: architecture
 
 Garmahat is fully serverless: nothing runs (or bills) while nobody is using it, and the whole backend is one
-AWS SAM template, `backend/template.yaml`, deployed in **ap-south-1 (Mumbai)**.
+AWS SAM template, `backend/template.yaml`, deployed in **ap-southeast-2 (Sydney)**.
 
 ```mermaid
 flowchart LR
@@ -63,8 +63,8 @@ locality centres, so matching never breaks.
 
 **Amazon Bedrock.** Claude Haiku 4.5, called through the Converse API, turns a home's free-text note
 ("need around 15 sweaters for girls 8-10, also shawls for the grannies") into structured needs, and a
-donor's photo or description of their pile into items. We call it through the **India geography inference
-profile** (`in.anthropic...`), so prompts and photos are processed in Mumbai and Hyderabad only. It is
+donor's photo or description of their pile into items. We call it through the **Australia geography inference
+profile** (`au.anthropic...`), so prompts and photos are processed in Sydney and Melbourne only. It is
 optional: with no model configured, a rule-based parser does the same job for well-formed text.
 
 **Amazon S3.** A private bucket for handover photos, the "proof of delivery" a home can attach when it

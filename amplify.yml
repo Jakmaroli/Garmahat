@@ -8,7 +8,7 @@
 # VITE_* variable into the bundle at build time, so redeploy after changing one:
 #   VITE_API_URL           ApiUrl output of `sam deploy`, no trailing slash
 #   VITE_LOCATION_API_KEY  value printed by the GetLocationApiKeyCommand output (browser map key)
-#   VITE_AWS_REGION        ap-south-1
+#   VITE_AWS_REGION        ap-southeast-2
 version: 1
 applications:
   - appRoot: frontend

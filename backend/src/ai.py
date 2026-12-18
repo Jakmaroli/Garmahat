@@ -20,11 +20,11 @@ import re
 import catalog
 
 # Suggested model for the README / SAM parameter. Claude Haiku 4.5 is not offered in-Region in
-# ap-south-1 (Mumbai); it is reached there through the India geo inference profile ("in."), which
-# routes between ap-south-1 and ap-south-2. Checked on 2026-12-18 at
+# ap-southeast-2 (Sydney); it is reached there through the Australia geo inference profile ("au."),
+# listed by `aws bedrock list-inference-profiles --region ap-southeast-2` on 2026-12-18. Model card at
 # https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-4-5.html
 # (Converse, client-side tool use and image input are listed as supported there).
-DEFAULT_MODEL_ID = "in.anthropic.claude-haiku-4-5-20251001-v1:0"
+DEFAULT_MODEL_ID = "au.anthropic.claude-haiku-4-5-20251001-v1:0"
 
 MAX_QTY = 500
 MAX_ITEMS = 20
@@ -661,7 +661,7 @@ def _get_client():
         from botocore.config import Config
 
         region = (os.environ.get("BEDROCK_REGION") or os.environ.get("AWS_REGION")
-                  or os.environ.get("AWS_DEFAULT_REGION") or "ap-south-1")
+                  or os.environ.get("AWS_DEFAULT_REGION") or "ap-southeast-2")
         timeout = float(os.environ.get("BEDROCK_TIMEOUT", "12"))
         _client = boto3.client(
             "bedrock-runtime",

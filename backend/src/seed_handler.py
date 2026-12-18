@@ -6,7 +6,7 @@ isSample=True so the app can label it, and they should be described as sample da
 anyone who sees the demo. Do not run this against a table that real homes use.
 
 Run once after `sam deploy`:
-    sam remote invoke SeedFunction --stack-name garmahat --region ap-south-1
+    sam remote invoke SeedFunction --stack-name garmahat --region ap-southeast-2
 
 It does nothing if the sample homes are already there. To load them again anyway
 (this adds a second copy of every sample need), send {"force": true} as the event.

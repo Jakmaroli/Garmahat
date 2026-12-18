@@ -89,8 +89,8 @@ static server.
 
 Step by step, with every command, in **[docs/DEPLOY.md](docs/DEPLOY.md)**. In short:
 
-0. `aws configure` (region `ap-south-1`) and **check your account can use Mumbai** (step 0 of DEPLOY.md; new
-   accounts may be limited to one Region).
+0. `aws configure` (region `ap-southeast-2`) and **check your account can use Sydney** (step 0 of DEPLOY.md; new
+   accounts may be limited to one Region, and for India that Region is Sydney).
 1. Optional: open the Bedrock console once and request Claude Haiku 4.5 access (first-use form).
 2. `cd backend`, `sam build`, `sam deploy --guided` (answers are listed in DEPLOY.md).
 3. Copy the outputs (API URL, map key name).

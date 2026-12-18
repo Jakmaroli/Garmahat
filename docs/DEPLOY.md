@@ -1,4 +1,4 @@
-# Deploying Garmahat to AWS (Mumbai, ap-south-1)
+# Deploying Garmahat to AWS (Sydney, ap-southeast-2)
 
 Everything here runs from **Windows PowerShell**. You need:
 
@@ -18,28 +18,26 @@ Amplify Hosting. See [ARCHITECTURE.md](ARCHITECTURE.md) for why each piece is th
 ## 0. Sign in to your AWS account from the CLI
 
 ```powershell
-aws configure            # access key, secret, default region: ap-south-1, output: json
+aws configure            # access key, secret, default region: ap-southeast-2, output: json
 aws sts get-caller-identity
 ```
 
-**Check that your account can use Mumbai (do this first, it takes a minute).** Accounts made with the
+**Check that your account can use Sydney (do this first, it takes a minute).** Accounts made with the
 newer "Sign up for AWS" flow are placed in one Region by country, and for India that Region is Sydney
-(ap-southeast-2), with cross-Region features turned off on the free plan
+(ap-southeast-2), with other Regions blocked by a service control policy
 ([AWS docs](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html),
 [supported services](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html)).
-Accounts made with the older sign-up are not affected. Check:
+That is why Garmahat deploys to ap-southeast-2. Only the AWS Region is in Australia: the app, its seed
+data and its forecasts are all Indian. Check:
 
 ```powershell
 aws account list-regions --region-opt-status-contains ENABLED ENABLED_BY_DEFAULT --query "Regions[].RegionName"
-aws dynamodb list-tables --region ap-south-1    # must list tables (even an empty list), not AccessDenied
+aws dynamodb list-tables --region ap-southeast-2    # must list tables (even an empty list), not AccessDenied
 ```
 
-If `ap-south-1` is missing: deploy to the Region your account has instead (change `region` in
-`backend/samconfig.toml` and `VITE_AWS_REGION` in step 6), and leave `BedrockModelId` empty so the app uses
-its rule-based parser (the `in.` Claude profile is cross-Region). "Activate advanced features" also unlocks
-Mumbai, but AWS says it can't be undone and removes the spend limit
-([AWS docs](https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html)), so
-decide that yourself.
+If your account is allowed a different Region, change `region` in `backend/samconfig.toml` and
+`VITE_AWS_REGION` in step 6, and pick the Claude inference profile for that Region in step 1 (or leave
+`BedrockModelId` empty so the app uses its rule-based parser).
 
 Use an IAM user or IAM Identity Center profile that can create CloudFormation stacks, IAM roles, Lambda,
 API Gateway, DynamoDB, S3, Amazon Location and EventBridge resources (AdministratorAccess is simplest for a
@@ -50,22 +48,21 @@ hackathon account). Don't use the root user.
 Without Bedrock the app still works: it uses the rule-based parser for "12 men's jackets, size L" style text.
 With Bedrock, a home can paste a messy note and a donor can snap a photo of their pile.
 
-1. Open the AWS console, switch the region to **Asia Pacific (Mumbai)**, open **Amazon Bedrock**.
+1. Open the AWS console, switch the region to **Asia Pacific (Sydney)**, open **Amazon Bedrock**.
 2. Bedrock no longer has a "Model access" page: serverless models are available by default. But
    **Anthropic models need a one-time use-case form**. Open **Model catalog > Claude Haiku 4.5**, choose
    **Open in playground**, fill in the form if it appears, then send one test prompt. That first call also
    sets up the model's AWS Marketplace subscription for the account.
 3. Find the inference profile ID you'll give the stack. Claude Haiku 4.5 is not served "in-Region"; from
-   Mumbai you call it through a cross-Region inference profile:
+   Sydney you call it through a cross-Region inference profile:
 
    ```powershell
-   aws bedrock list-inference-profiles --region ap-south-1 `
+   aws bedrock list-inference-profiles --region ap-southeast-2 `
      --query "inferenceProfileSummaries[?contains(inferenceProfileId, 'haiku')].inferenceProfileId" --output table
    ```
 
-   Use **`in.anthropic.claude-haiku-4-5-20251001-v1:0`** (India geography: requests stay in Mumbai and
-   Hyderabad, a good line for the judges). `global.anthropic.claude-haiku-4-5-20251001-v1:0` also works and
-   can route anywhere.
+   Use **`au.anthropic.claude-haiku-4-5-20251001-v1:0`** (Australia geography: requests stay in Australian Regions). `global.anthropic.claude-haiku-4-5-20251001-v1:0`
+   also works and can route anywhere.
 
 ## 2. Build and deploy the backend
 
@@ -82,10 +79,10 @@ dependencies are in `backend/requirements.txt`. Answer the guided prompts like t
 | Prompt | Answer |
 |---|---|
 | Stack Name [garmahat] | Enter |
-| AWS Region [ap-south-1] | Enter |
+| AWS Region [ap-southeast-2] | Enter |
 | Parameter AllowedOrigin [*] | Enter for now (you'll lock it to the Amplify URL in step 6) |
 | Parameter ColdAtOrBelowC [16] | Enter (a night is marked cold at or below this many °C) |
-| Parameter BedrockModelId [] | `in.anthropic.claude-haiku-4-5-20251001-v1:0`, or Enter to leave AI off |
+| Parameter BedrockModelId [] | `au.anthropic.claude-haiku-4-5-20251001-v1:0`, or Enter to leave AI off |
 | Parameter AdminKey | a long random string (see below), or Enter to disable admin routes |
 | Confirm changes before deploy [Y/n] | `Y` |
 | Allow SAM CLI IAM role creation [Y/n] | `Y` |
@@ -114,7 +111,7 @@ sam build; sam deploy
 ## 3. Read the outputs
 
 ```powershell
-aws cloudformation describe-stacks --stack-name garmahat --region ap-south-1 `
+aws cloudformation describe-stacks --stack-name garmahat --region ap-southeast-2 `
   --query "Stacks[0].Outputs[].[OutputKey,OutputValue]" --output table
 ```
 
@@ -122,7 +119,7 @@ You'll see `ApiUrl`, `TableName`, `PhotoBucket`, `LocationApiKeyName`, `Region`,
 commands (`GetLocationApiKeyCommand`, `SeedCommand`). Check the API is alive:
 
 ```powershell
-$api = aws cloudformation describe-stacks --stack-name garmahat --region ap-south-1 `
+$api = aws cloudformation describe-stacks --stack-name garmahat --region ap-southeast-2 `
   --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text
 Invoke-RestMethod "$api/api/meta"
 Invoke-RestMethod "$api/api/stats"
@@ -131,7 +128,7 @@ Invoke-RestMethod "$api/api/stats"
 ## 4. Load the sample homes (once)
 
 ```powershell
-sam remote invoke SeedFunction --stack-name garmahat --region ap-south-1
+sam remote invoke SeedFunction --stack-name garmahat --region ap-southeast-2
 ```
 
 **These homes are fictional.** Names, addresses and phone numbers are made up for the demo, and each is
@@ -139,14 +136,14 @@ saved with `isSample: true`. Say so when you present. Their dashboard keys are `
 (for example `home_chamundi` / `demo-key-home_chamundi`), which anyone who reads the repo knows, so
 never point real homes at this table without deleting the samples first (or redeploying a fresh stack).
 Running the command again does nothing; to load a second copy anyway, put `{"force": true}` in a file
-`force.json` and run `sam remote invoke SeedFunction --stack-name garmahat --region ap-south-1 --event-file force.json`.
+`force.json` and run `sam remote invoke SeedFunction --stack-name garmahat --region ap-southeast-2 --event-file force.json`.
 
 ## 4b. Fetch tonight's forecast (optional, but do it before you record)
 
 The forecast job runs itself at 17:30 IST every evening. To fill the figures straight away:
 
 ```powershell
-sam remote invoke WeatherFunction --stack-name garmahat --region ap-south-1
+sam remote invoke WeatherFunction --stack-name garmahat --region ap-southeast-2
 ```
 
 It prints the low it stored for each city. The landing page and the needs board then show "Tonight ... °C".
@@ -158,12 +155,12 @@ The browser map needs an Amazon Location API key. It can only load the map (styl
 it can't look up addresses or touch your data. Address lookups happen in the Lambda.
 
 ```powershell
-$mapKey = aws location describe-key --key-name garmahat-web-maps --region ap-south-1 --query Key --output text
+$mapKey = aws location describe-key --key-name garmahat-web-maps --region ap-southeast-2 --query Key --output text
 $mapKey
 ```
 
 The app's map style URL is
-`https://maps.geo.ap-south-1.amazonaws.com/v2/styles/Standard/descriptor?key=<key>&color-scheme=Light&political-view=IND`
+`https://maps.geo.ap-southeast-2.amazonaws.com/v2/styles/Standard/descriptor?key=<key>&color-scheme=Light&political-view=IND`
 (MapLibre loads tiles, fonts and sprites from there. The key allows `geo-maps:*`, which is just those two map actions on the one Maps provider.)
 
 ## 6. Host the web app on Amplify
@@ -175,13 +172,13 @@ changing any of them, redeploy.
 |---|---|
 | `VITE_API_URL` | the `ApiUrl` output, no trailing slash |
 | `VITE_LOCATION_API_KEY` | `$mapKey` from step 5 |
-| `VITE_AWS_REGION` | `ap-south-1` |
+| `VITE_AWS_REGION` | `ap-southeast-2` |
 
 ### Option A: connect the GitHub repo (recommended: every push redeploys)
 
 1. Amplify needs `amplify.yml` at the **repository root**. Copy it there once and commit:
    `Copy-Item frontend\amplify.yml amplify.yml`
-2. AWS console > **AWS Amplify** (region Mumbai) > **Create new app** > **GitHub** > authorise > pick the
+2. AWS console > **AWS Amplify** (region Sydney) > **Create new app** > **GitHub** > authorise > pick the
    repo and branch.
 3. Tick **My app is a monorepo** and enter `frontend` as the root directory. (This sets
    `AMPLIFY_MONOREPO_APP_ROOT=frontend`, which must match `appRoot` in amplify.yml.)
@@ -198,7 +195,7 @@ Amplify's environment variables don't apply to manual uploads, so set them in yo
 cd frontend
 $env:VITE_API_URL = $api
 $env:VITE_LOCATION_API_KEY = $mapKey
-$env:VITE_AWS_REGION = "ap-south-1"
+$env:VITE_AWS_REGION = "ap-southeast-2"
 npm ci
 npm run build
 Compress-Archive -Path dist\* -DestinationPath ..\garmahat-web.zip -Force
@@ -249,11 +246,11 @@ Use a template > Zero spend budget**.
 ## 8. Tear it all down
 
 ```powershell
-$bucket = aws cloudformation describe-stacks --stack-name garmahat --region ap-south-1 `
+$bucket = aws cloudformation describe-stacks --stack-name garmahat --region ap-southeast-2 `
   --query "Stacks[0].Outputs[?OutputKey=='PhotoBucket'].OutputValue" --output text
 aws s3 rm "s3://$bucket" --recursive      # CloudFormation can't delete a bucket that still has photos
 cd backend
-sam delete --stack-name garmahat --region ap-south-1
+sam delete --stack-name garmahat --region ap-southeast-2
 ```
 
 `sam delete` removes the stack (API, functions, table and its data, bucket, map key, roles, log groups) and
@@ -264,10 +261,10 @@ the deployment artifacts SAM uploaded. Then delete the Amplify app: AWS Amplify 
 
 - **Browser says "blocked by CORS policy"**: `AllowedOrigin` doesn't match the site's exact origin
   (scheme + host, no trailing slash). Redeploy with the right value, or `*` while testing.
-- **500 errors**: read the API logs: `sam logs -n ApiFunction --stack-name garmahat --region ap-south-1 --tail`
+- **500 errors**: read the API logs: `sam logs -n ApiFunction --stack-name garmahat --region ap-southeast-2 --tail`
 - **AI parse comes back with `source: "rules"`** although you set a model: the logs will show the Bedrock
   error. `AccessDeniedException` usually means the Anthropic use-case form (step 1) hasn't been submitted;
-  `ValidationException` about on-demand throughput means you gave a bare model ID instead of the `in.` or
+  `ValidationException` about on-demand throughput means you gave a bare model ID instead of the `au.` or
   `global.` inference profile ID.
 - **Geocode results say `source: "built-in"`**: the Amazon Location call failed and the app fell back to
   its built-in locality table; the logs show why.

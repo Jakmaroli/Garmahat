@@ -4,7 +4,7 @@ Description: >
   Garmahat - matches warm clothes to night shelters, children's homes and old age homes by exact size.
   HTTP API + one Python Lambda, DynamoDB single table, S3 handover photos, Amazon Location (Places v2
   geocoding, Maps v2 tiles via an API key), optional Amazon Bedrock, and a 15-minute expiry job.
-  Deploy in ap-south-1 (Mumbai): sam build && sam deploy --guided
+  Deploy in ap-southeast-2 (Sydney): sam build && sam deploy --guided
 
 Parameters:
   AllowedOrigin:
@@ -18,7 +18,7 @@ Parameters:
     Default: ""
     Description: >
       Bedrock model or inference profile ID used by the AI parsers, e.g.
-      in.anthropic.claude-haiku-4-5-20251001-v1:0 (India geography, stays in ap-south-1/ap-south-2).
+      au.anthropic.claude-haiku-4-5-20251001-v1:0 (Australia geography, stays in Australian Regions).
       Empty turns AI off and the rule-based parser is used.
   ColdAtOrBelowC:
     Type: String
@@ -200,7 +200,7 @@ Resources:
               Resource: !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
             - Sid: BedrockInvoke
               # Converse is authorised by bedrock:InvokeModel (ConverseStream by InvokeModelWithResponseStream).
-              # Cross-Region inference profiles (in., global.) route to foundation models in other Regions.
+              # Cross-Region inference profiles (au., global.) route to foundation models in other Regions.
               Effect: Allow
               Action:
                 - bedrock:InvokeModel
@@ -301,7 +301,7 @@ Resources:
     Properties:
       Description: >
         One-off - loads FICTIONAL sample homes and needs for the demo.
-        Run: sam remote invoke SeedFunction --stack-name <stack> --region ap-south-1
+        Run: sam remote invoke SeedFunction --stack-name <stack> --region ap-southeast-2
       Handler: seed_handler.handler
       LoggingConfig:
         LogGroup: !Ref SeedFunctionLogs
