@@ -66,15 +66,17 @@
 .ml__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; }
 .ml__head h3 { margin: 0; font-size: 1.125rem; font-weight: 500; }
 .ml__head p { margin: 0; color: var(--color-muted); font-size: 0.9375rem; }
-.ml__rows { list-style: none; margin: 0; padding: 0; border-top: var(--rule-ink) solid var(--color-rule-ink); }
+.ml__rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
 .ml__none { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding-block: 1rem; border-top: var(--rule-ink) solid var(--color-rule-ink); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .ml__empty { border-top: var(--rule-ink) solid var(--color-rule-ink); padding-block: 1.5rem; }
 .ml__skeleton { border-top: var(--rule-ink) solid var(--color-rule-ink); }
 .ml__skrow { display: grid; grid-template-columns: 1fr auto; gap: 1rem; padding-block: 1rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
 .ml__skrow > div { display: grid; gap: 0.5rem; }
 
-/* One match: a ledger row */
-.mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.625rem 1rem; padding-block: 1.1rem 1.25rem; border-bottom: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); }
+/* One match: an elevated card that lifts on hover; exact fits carry an indigo edge. */
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.625rem 1rem; padding: 1.25rem 1.5rem; background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--elev-1); transition: box-shadow var(--dur-med) var(--ease-out), transform var(--dur-med) var(--ease-out); }
+.mrow:hover { box-shadow: var(--elev-3); transform: translateY(-3px); }
+.mrow:has(.mrow__exact) { border-left: 3px solid var(--color-indigo); }
 .mrow__main { display: grid; gap: 0.25rem; min-width: 0; }
 .mrow__home { font-weight: 500; font-size: 1.125rem; color: var(--color-ink); text-decoration: none; border-bottom: 2px solid transparent; justify-self: start; transition: border-color var(--dur-short) var(--ease-out); }
 .mrow__home:hover { border-bottom-color: var(--color-indigo); }
