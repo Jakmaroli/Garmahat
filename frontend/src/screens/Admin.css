@@ -14,13 +14,13 @@
   padding-block: 0.9rem; border-bottom: var(--rule-hair) solid var(--color-rule);
 }
 .arow__what { display: grid; gap: 0.1rem; grid-column: 1 / -1; }
-.arow__name { font-weight: 600; font-size: 1.0625rem; color: var(--color-ink); text-decoration: none; justify-self: start; border-bottom: 2px solid transparent; transition: border-color var(--dur-short) var(--ease-out); }
+.arow__name { font-weight: 500; font-size: 1.0625rem; color: var(--color-ink); text-decoration: none; justify-self: start; border-bottom: 2px solid transparent; transition: border-color var(--dur-short) var(--ease-out); }
 .arow__name:hover { border-bottom-color: var(--color-indigo); }
 .arow__meta { color: var(--color-muted); font-size: 0.875rem; }
 .arow__darpan { display: grid; gap: 0.1rem; font-size: 0.9375rem; }
 .arow__k { color: var(--color-muted); font-size: 0.8125rem; }
 .arow__none { color: var(--color-muted); }
-.arow__state { font-size: 0.9375rem; font-weight: 600; }
+.arow__state { font-size: 0.9375rem; font-weight: 500; }
 .arow__verified { color: var(--color-done); }
 .arow__unverified { color: var(--color-ink-2); font-weight: 500; }
 .arow__act { grid-column: 1 / -1; justify-self: start; }

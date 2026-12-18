@@ -169,7 +169,7 @@ export default function NeedsBoard({ query = {} }) {
           <p>Night shelters, children's homes and old age homes list exact sizes. When someone pledges, the counts drop for everyone.</p>
         </div>
         <div className="board-hero__total" aria-live="off">
-          {groups ? <Count value={total} className="figure board-hero__figure" /> : <span className="figure board-hero__figure">&nbsp;</span>}
+          {groups ? <Count countUp value={total} className="figure board-hero__figure" /> : <span className="figure board-hero__figure">&nbsp;</span>}
           <span className="board-hero__caption">
             {groups && !groups.length ? `Nothing open in ${city}${filtered ? ' for these filters' : ' right now'}` : groups ? `${total === 1 ? 'piece' : 'pieces'} still needed in ${city}${filtered ? ' for these filters' : ''}, across ${groups.length} ${groups.length === 1 ? 'home' : 'homes'}` : `Counting what homes in ${city} need`}
           </span>

@@ -69,7 +69,7 @@ function HeroFigure({ stats }) {
   }
   return (
     <p className="hero__stat">
-      <Count value={still} className="figure hero__figure" duration={0.7} aria-hidden="true" />
+      <Count countUp value={still} className="figure hero__figure" duration={0.7} aria-hidden="true" />
       <span className="landing-sr">{still.toLocaleString('en-IN')}</span>
       <span className="hero__caption">
         pieces of warm clothing still needed by {s.homes} {s.homes === 1 ? 'home' : 'homes'}{where}, tonight.

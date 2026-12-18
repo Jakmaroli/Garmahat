@@ -5,7 +5,7 @@
 .pd__body { padding: 0 1.25rem; overflow-y: auto; min-height: 0; }
 .pd__sec { padding-block: 1.1rem; border-bottom: var(--rule-hair) solid var(--color-rule); display: grid; gap: 0.6rem; }
 .pd__sec:last-child { border-bottom: 0; }
-.pd__h { margin: 0; font-family: var(--font-body); font-weight: 600; font-size: 1rem; }
+.pd__h { margin: 0; font-family: var(--font-body); font-weight: 500; font-size: 1rem; }
 .pd__hint { margin: 0; color: var(--color-muted); font-size: 0.875rem; line-height: 1.45; }
 .pd__err { margin: 0; color: var(--color-urgent); font-size: 0.875rem; font-weight: 500; }
 .pd__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -23,7 +23,7 @@
 
 /* Race: someone pledged first. Ruled, not a toast: it stays until they act. */
 .pd__race { margin-top: 1rem; padding: 0.85rem 1rem; background: var(--color-paper-2); border-left: 4px solid var(--color-urgent); }
-.pd__race-title { margin: 0; font-weight: 600; font-size: 1.0625rem; }
+.pd__race-title { margin: 0; font-weight: 500; font-size: 1.0625rem; }
 .pd__race-text { margin: 0.25rem 0 0; color: var(--color-ink-2); font-size: 0.9375rem; }
 .pd__body > .astryx-banner, .pd__body > [class*="banner"] { margin-top: 1rem; }
 
@@ -35,7 +35,7 @@
   border: var(--rule-hair) solid var(--color-rule-ink); background: var(--color-paper); cursor: pointer; flex: 0 0 auto;
   transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .pd__chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.pd__chip-main { font-weight: 600; font-size: 0.9375rem; line-height: 1.15; }
+.pd__chip-main { font-weight: 500; font-size: 0.9375rem; line-height: 1.15; }
 .pd__chip-sub { font-size: 0.75rem; color: var(--color-muted); line-height: 1.15; }
 .pd__chip--time { min-width: 0; justify-items: start; }
 .pd__chip:hover { background: var(--color-paper-2); }

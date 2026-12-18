@@ -70,6 +70,10 @@
   --color-error: var(--color-urgent);
   --color-text-error: var(--color-urgent);
 
+  --size-element-sm: 2.75rem;
+  --size-element-md: 2.75rem;
+  --size-element-lg: 3rem;
+  --radius-full: 0;
   --radius-element: 0;
   --radius-container: 0;
   --radius-inner: 0;

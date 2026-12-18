@@ -57,7 +57,7 @@ function MatchRow({ m, item, left, index, mine, onPledge }) {
         {need.note ? <div className="mrow__note">{need.note}</div> : null}
       </div>
       <div className="mrow__count">
-        <Count value={need.remaining} aria-label={`${need.remaining} still needed`} />
+        <Count value={need.remaining} label={`${need.remaining} still needed`} />
         <small>{done ? 'all pledged' : `still needed of ${need.needed}`}</small>
       </div>
       <div className="mrow__bar"><FillBar needed={need.needed} pledged={need.pledged} received={need.received} /></div>

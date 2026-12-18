@@ -17,11 +17,11 @@
 /* Timeline: three ruled steps */
 .pr__steps { list-style: none; margin: 0; padding: 0; border-top: var(--rule-ink) solid var(--color-rule-ink); display: grid; }
 .pr__step { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0.75rem; padding-block: 1rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
-.pr__step-n { font-size: 2.5rem; color: var(--color-paper-3); }
+.pr__step-n { font-size: 2.5rem; color: var(--color-muted); }
 .pr__step--done .pr__step-n { color: var(--color-ink); }
 .pr__step--now .pr__step-n { color: var(--color-indigo); }
 .pr__step--stopped .pr__step-n { color: var(--color-urgent); }
-.pr__step-title { font-weight: 600; font-size: 1.125rem; }
+.pr__step-title { font-weight: 500; font-size: 1.125rem; }
 .pr__step--todo .pr__step-title { color: var(--color-muted); }
 .pr__step--now .pr__step-title { color: var(--color-indigo); }
 .pr__step-detail { color: var(--color-ink-2); }
@@ -50,12 +50,12 @@
 .pr__cert { position: relative; margin-top: 0.75rem; background: var(--color-paper-2); border: var(--rule-ink) solid var(--color-rule-ink); outline: var(--rule-hair) solid var(--color-rule-ink); outline-offset: -8px; padding: 1.5rem 1.4rem 1.25rem; }
 .pr__cert-head { padding-top: 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; padding-bottom: 0.75rem; border-bottom: var(--rule-ink) solid var(--color-rule-ink); }
 .pr__cert-mark { font-family: var(--font-display); font-weight: 900; font-size: 2rem; line-height: 1; }
-.pr__cert-kind { font-weight: 600; color: var(--color-ink-2); }
+.pr__cert-kind { font-weight: 500; color: var(--color-ink-2); }
 .pr__cert-rows { margin: 0; }
 .pr__cert-rows > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 0.75rem; padding-block: 0.6rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
 .pr__cert-rows dt { color: var(--color-muted); font-size: 0.875rem; }
 .pr__cert-rows dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
-.pr__cert-confirm { margin: 0.9rem 0 0; font-weight: 600; }
+.pr__cert-confirm { margin: 0.9rem 0 0; font-weight: 500; }
 .pr__cert-note { margin: 0.25rem 0 0; color: var(--color-muted); font-size: 0.875rem; }
 .pr__cert-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 

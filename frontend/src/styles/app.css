@@ -69,5 +69,14 @@ h3, h4 { font-family: var(--font-body); font-weight: 500; line-height: 1.25; }
 .block-ink { background: var(--color-ink); color: var(--color-paper); }
 
 /* Animated count: digits roll; layout never shifts because figures are tabular. */
-.count { display: inline-flex; overflow: hidden; line-height: inherit; }
-.count__digit { display: inline-block; }
+
+/* Audit fixes, applied app-wide */
+html { scroll-padding-top: 4.5rem; }
+[data-astryx-theme] .astryx-button { border-radius: 0; --_button-radius: 0; }
+.block-indigo { --color-text-primary: var(--color-indigo-ink); --color-text-secondary: color-mix(in oklab, var(--color-indigo-ink) 80%, transparent); }
+.block-ink { --color-text-primary: var(--color-paper); --color-text-secondary: color-mix(in oklab, var(--color-paper) 78%, transparent); }
+.astryx-dialog-header h2:focus-visible, [role="dialog"] h2:focus-visible { outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.count { display: inline-grid; justify-items: end; }
+.count > * { grid-area: 1 / 1; }
+.count__sizer { visibility: hidden; }

@@ -52,7 +52,7 @@
 
 .home-side { display: grid; gap: 1rem; }
 .hours { width: 100%; border-collapse: collapse; border-top: var(--rule-ink) solid var(--color-rule-ink); font-size: 0.9375rem; }
-.hours caption { text-align: left; font-weight: 600; padding-bottom: 0.5rem; caption-side: top; }
+.hours caption { text-align: left; font-weight: 500; padding-bottom: 0.5rem; caption-side: top; }
 .hours th, .hours td { text-align: left; padding: 0.45rem 0; border-bottom: var(--rule-hair) solid var(--color-rule); font-weight: 400; }
 .hours td { text-align: right; font-variant-numeric: tabular-nums; }
 .hours__closed { color: var(--color-muted); }

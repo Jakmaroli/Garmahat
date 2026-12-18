@@ -42,7 +42,7 @@ export function km(d) {
 export function slotLabel(start, end) {
   const s = new Date(start * 1000);
   const e = new Date(end * 1000);
-  const day = s.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-  const t = (d) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const day = s.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  const t = (d) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
   return `${day}, ${t(s)} to ${t(e)}`;
 }

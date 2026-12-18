@@ -2,7 +2,7 @@
 
 .skip {
   position: absolute; left: 0.75rem; top: 0.5rem; z-index: 30;
-  padding: 0.6rem 1rem; background: var(--color-ink); color: var(--color-paper); font-weight: 600; text-decoration: none;
+  padding: 0.6rem 1rem; background: var(--color-ink); color: var(--color-paper); font-weight: 500; text-decoration: none;
   transform: translateY(-200%);
 }
 .skip:focus-visible { transform: none; outline-color: var(--color-paper); outline-offset: -4px; }
@@ -30,7 +30,7 @@
   display: none;
   margin-left: auto;
   min-height: 2.75rem; min-width: 4.5rem; padding: 0 1rem;
-  font: inherit; font-weight: 600; color: var(--color-ink);
+  font: inherit; font-weight: 500; color: var(--color-ink);
   background: transparent; border: var(--rule-hair) solid currentColor; border-radius: 0;
   cursor: pointer;
 }

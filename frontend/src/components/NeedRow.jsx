@@ -30,7 +30,7 @@ export default function NeedRow({ need, meta, action, live = false }) {
     if (prev.current === need.remaining) return;
     prev.current = need.remaining;
     if (!live || reduce || !scope.current) return;
-    animate(scope.current, { opacity: [1, 0.25, 1, 0.25, 1] }, { duration: 0.7, ease: 'easeInOut' });
+    animate(scope.current, { opacity: [1, 0.3, 1] }, { duration: 0.45, ease: 'easeInOut' });
   }, [need.remaining, live, reduce, animate, scope]);
   return (
     <div className={action ? 'ledger__row ledger__row--action' : 'ledger__row'} data-need-id={need.needId}>
@@ -45,7 +45,7 @@ export default function NeedRow({ need, meta, action, live = false }) {
       </div>
       <div className="ledger__count">
         <span ref={scope} className="ledger__figure">
-          <Count value={need.remaining} aria-label={`${need.remaining} still needed`} />
+          <Count value={need.remaining} label={`${need.remaining} still needed`} />
         </span>
         <small>{done ? 'all pledged' : `still needed of ${need.needed}`}</small>
       </div>

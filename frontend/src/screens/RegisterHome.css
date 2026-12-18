@@ -45,7 +45,7 @@
 
 /* Geocode check */
 .place { margin: 0; padding: 0.75rem 0 0; border-top: var(--rule-hair) solid var(--color-rule); font-size: 0.9375rem; color: var(--color-ink-2); }
-.place--found strong { font-weight: 600; color: var(--color-ink); }
+.place--found strong { font-weight: 500; color: var(--color-ink); }
 .place--missing { color: var(--color-urgent); }
 .place--checking { color: var(--color-muted); }
 
@@ -71,7 +71,7 @@
 }
 .keyreveal__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
 .keyreveal__copy {
-  appearance: none; font: inherit; font-weight: 600; min-height: 2.75rem; padding: 0 1.25rem; cursor: pointer;
+  appearance: none; font: inherit; font-weight: 500; min-height: 2.75rem; padding: 0 1.25rem; cursor: pointer;
   background: var(--color-indigo-ink); color: var(--color-indigo); border: 0;
   transition: background-color var(--dur-short) var(--ease-out);
 }

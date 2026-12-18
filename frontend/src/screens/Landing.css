@@ -61,8 +61,7 @@
 .hero__skel--line { height: 2.75rem; }
 
 .hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; margin-top: 0.5rem; }
-.landing .astryx-button { border-radius: 0; --_button-radius: 0; }
-.hero__actions a[href="#/donate"] { min-height: 3rem; padding-inline: 1.5rem; font-weight: 600; }
+.hero__actions a[href="#/donate"] { min-height: 3rem; padding-inline: 1.5rem; font-weight: 500; }
 /* Text links with a 44px target: the underline stays on the text. */
 .lk {
   display: inline-flex; align-items: center; min-height: 2.75rem;
@@ -75,7 +74,7 @@
 
 /* The live strip: the hero's picture, made of real needs. */
 .strip { border-top: var(--rule-ink) solid var(--color-indigo-ink); align-self: end; }
-.strip__title { margin: 0; padding-block: 0.6rem 0.2rem; font-family: var(--font-body); font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
+.strip__title { margin: 0; padding-block: 0.6rem 0.2rem; font-family: var(--font-body); font-size: 0.875rem; font-weight: 500; line-height: 1.3; }
 .strip__list { list-style: none; margin: 0; padding: 0; }
 .strip__row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center;
@@ -120,21 +119,21 @@
 .step__bar-pledged { width: 25%; background: var(--color-pledged); }
 .step__bar-done { width: 25%; background: var(--color-done); }
 .step__stamp {
-  font-weight: 600; color: var(--color-done);
+  font-weight: 500; color: var(--color-done);
   border: var(--rule-ink) solid var(--color-done); padding: 0.35rem 0.7rem;
 }
 
 /* Who it's for */
 .who { display: grid; gap: 2rem; }
 .who__col { display: grid; gap: 0.6rem; align-content: start; justify-items: start; border-top: var(--rule-ink) solid var(--color-rule-ink); padding-top: 1rem; }
-.who__col h3 { margin: 0; font-size: 1.25rem; font-weight: 600; }
+.who__col h3 { margin: 0; font-size: 1.25rem; font-weight: 500; }
 .who__col p { margin: 0; font-size: 1.0625rem; max-width: 42ch; }
 .who__col .lk { margin-top: 0.1rem; }
 
 /* What we check, and what we don't claim */
 .checks { margin: 0; border-top: var(--rule-ink) solid var(--color-rule-ink); }
 .checks__row { display: grid; gap: 0.25rem 2rem; padding-block: 1rem; border-bottom: var(--rule-hair) solid var(--color-rule); }
-.checks__row dt { font-weight: 600; }
+.checks__row dt { font-weight: 500; }
 .checks__row dd { margin: 0; max-width: 56ch; }
 
 /* ---------- Ink band ---------- */
@@ -143,7 +142,7 @@
 .aws__title { margin: 0; color: var(--color-paper); font-size: clamp(2.4rem, 8vw, 4.25rem); }
 .aws__list { margin: 0; border-top: var(--rule-ink) solid var(--color-paper); }
 .aws__row { display: grid; gap: 0.2rem 2rem; padding-block: 0.9rem; border-bottom: var(--rule-hair) solid color-mix(in oklab, var(--color-paper) 22%, transparent); }
-.aws__row dt { font-weight: 600; }
+.aws__row dt { font-weight: 500; }
 .aws__row dd { margin: 0; color: color-mix(in oklab, var(--color-paper) 80%, transparent); max-width: 60ch; }
 
 /* ---------- Wider screens ---------- */

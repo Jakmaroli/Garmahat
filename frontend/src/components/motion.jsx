@@ -1,24 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate, motion, useInView, useReducedMotion } from 'motion/react';
 
-/** A number that counts to its new value when it changes (or when it first scrolls into view). */
-export function Count({ value, className = 'figure', duration = 0.6, format = (n) => n.toLocaleString('en-IN'), ...rest }) {
+/**
+ * A number that animates to its new value when it changes. With countUp it also rolls up from zero the first
+ * time it scrolls into view (use only for a page's one headline figure). Width is reserved at the final value,
+ * because the display face has no fixed-width digits, so nothing around it shifts. The rolling digits are hidden
+ * from screen readers: give the reader the value in an sr-only span next to it (or pass label).
+ */
+export function Count({ value, className = 'figure', duration = 0.6, countUp = false, label, format = (n) => n.toLocaleString('en-IN'), ...rest }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, margin: '-10% 0px' });
   const reduce = useReducedMotion();
-  const [shown, setShown] = useState(reduce ? value : 0);
-  const from = useRef(reduce ? value : 0);
+  const start = countUp && !reduce ? 0 : value;
+  const [shown, setShown] = useState(start);
+  const from = useRef(start);
   useEffect(() => {
-    if (!inView) return undefined;
-    if (reduce) { setShown(value); from.current = value; return undefined; }
+    if (countUp && !inView) return undefined;
+    if (reduce || from.current === value) { setShown(value); from.current = value; return undefined; }
     const controls = animate(from.current, value, {
       duration, ease: [0.16, 1, 0.3, 1],
       onUpdate: (v) => setShown(Math.round(v)),
     });
     from.current = value;
     return () => controls.stop();
-  }, [value, inView, reduce, duration]);
-  return <span ref={ref} className={className} {...rest}>{format(shown)}</span>;
+  }, [value, inView, reduce, duration, countUp]);
+  const { 'aria-label': ariaLabel, ...others } = rest;
+  return (
+    <span ref={ref} className={`${className} count`} {...others}>
+      <span className="count__sizer" aria-hidden="true">{format(value)}</span>
+      <span className="count__live" aria-hidden="true">{format(shown)}</span>
+      {others['aria-hidden'] ? null : <span className="sr-only">{label || ariaLabel || format(value)}</span>}
+    </span>
+  );
 }
 
 /** Fades and lifts children in once, as they scroll into view. Use for page sections and list rows. */
