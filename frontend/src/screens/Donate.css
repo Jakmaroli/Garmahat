@@ -38,7 +38,7 @@
 .ib__parsed { display: grid; gap: 0.375rem; padding: 0.75rem 1rem; background: var(--color-paper-2); }
 .ib__source { margin: 0; font-size: 0.9375rem; }
 .ib__notes { margin: 0; padding-left: 1.1rem; color: var(--color-ink-2); font-size: 0.875rem; }
-.ib__describe { display: grid; gap: 0.875rem; padding: 1rem; background: var(--color-paper-2); }
+.ib__describe { display: grid; gap: 0.875rem; padding: 1.1rem; background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule); border-left: 3px solid var(--color-indigo); border-radius: var(--radius-card); box-shadow: var(--elev-1); }
 .ib__file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .ib__photo { display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; color: var(--color-ink-2); min-width: 0; }
 .ib__photo img { width: 3.5rem; height: 3.5rem; object-fit: cover; border: var(--rule-hair) solid var(--color-rule-ink); }
@@ -55,7 +55,7 @@
 .donate__ghost span:first-child { border-top: var(--rule-ink) solid var(--color-rule); }
 
 /* The one indigo block: how many homes need what you have */
-.donate__sum { display: flex; align-items: flex-end; gap: 1rem; padding: 1.25rem 1.25rem 1.1rem; transition: opacity var(--dur-med) var(--ease-out); }
+.donate__sum { display: flex; align-items: flex-end; gap: 1rem; padding: 1.5rem; background: var(--grad-indigo); border-radius: var(--radius-card); box-shadow: var(--elev-float); transition: opacity var(--dur-med) var(--ease-out); }
 .donate__sum.is-stale { opacity: 0.55; }
 .donate__sum-n { font-size: clamp(4.5rem, 20vw, 6.5rem); line-height: 0.8; }
 .donate__sum-n, .donate__sum p { color: var(--color-indigo-ink); }
