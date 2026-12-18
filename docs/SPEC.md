@@ -62,7 +62,7 @@ Receiver types: night_shelter, orphanage, old_age_home, ngo. Urgency: high, medi
 | GET | /api/needs?city=&type=&category=&group=&status= | | [need + receiver summary], urgent first |
 | POST | /api/match | items[{category,group,size,qty}], origin{lat,lng} or {city,locality}, radiusKm | {origin, radiusKm, results[{itemIndex,item,matches[{need,receiver,distanceKm,fit:"exact"|"close",score,suggestedQty}]}]} |
 | POST | /api/pledges | receiverId, needId, qty, condition, donorName, donorPhone, handover dropoff/pickup, pickupAddress?, slotStart, slotEnd (epoch s, within 7 days) | 201 {pledge (with code), need}; 409 {error, remaining} if over |
-| GET | /api/pledges/:rid/:pid?code= | | {pledge, receiver, receipt?} receipt when received: {receivedAt, photoUrl?} |
+| GET | /api/pledges/:rid/:pid?code= | | {pledge, receiver, receipt?} receipt when received: {receivedAt, photoUrl?}. `receiver.phone` is included only here, only while the pledge is open, so a donor can call the home; no list or public route carries it |
 | POST | /api/pledges/:rid/:pid/cancel | code | {pledge, need} |
 | POST | /api/ai/parse-needs | text | {items[{category,group,size,qty,urgency?}], source:"bedrock"|"rules", notes?} |
 | POST | /api/ai/parse-donation | text? or imageBase64 + mediaType | {items[...], source} |
