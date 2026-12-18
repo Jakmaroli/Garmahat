@@ -157,7 +157,10 @@
 .checks__row dd { margin: 0; max-width: 56ch; }
 
 /* ---------- Ink band ---------- */
-.aws { padding-block: 3.5rem 4rem; }
+.aws { padding-block: 3.5rem 4rem; background: var(--grad-ink); position: relative; }
+.aws__row { border-radius: 8px; padding-inline: 0.75rem; margin-inline: -0.75rem; transition: background var(--dur-short) var(--ease-out); }
+.aws__row:hover { background: color-mix(in oklab, var(--color-paper) 7%, transparent); }
+.aws__row dt { color: var(--color-paper); }
 .aws__inner { display: grid; gap: 1.5rem; }
 .aws__title { margin: 0; color: var(--color-paper); font-size: clamp(2.4rem, 8vw, 4.25rem); }
 .aws__list { margin: 0; border-top: var(--rule-ink) solid var(--color-paper); }
