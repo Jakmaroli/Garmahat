@@ -59,6 +59,11 @@ def _city_centre(city):
     return (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points))
 
 
+def city_centre(city):
+    """Rough centre of a known city, as (lat, lng), or None. Used for the city forecast."""
+    return _city_centre(city)
+
+
 def amazon_geocode(text, city=None, persist=False):
     """Geocode with Amazon Location Places v2. Returns the result dict, or None if nothing matched.
 
