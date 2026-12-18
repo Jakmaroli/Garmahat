@@ -22,7 +22,7 @@ resolve_s3 = true
 s3_prefix = "garmahat"
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
-parameter_overrides = "AllowedOrigin=\"*\" BedrockModelId=\"\""
+parameter_overrides = "AllowedOrigin=\"https://garmahat.amplify.app\" BedrockModelId=\"\""
 
 [default.remote_invoke.parameters]
 stack_name = "garmahat"

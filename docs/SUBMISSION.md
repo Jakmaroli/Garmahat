@@ -3,7 +3,7 @@
 Fill in the two bracketed values, then paste the sections the form asks for. The rules want the
 problem, the build, and where AWS fits, so those are the three headings below.
 
-- Live site: `[AMPLIFY URL]`
+- Live site: `https://garmahat.amplify.app`
 - Repository: https://github.com/Jakmaroli/Garmahat
 - Demo video: `[YOUTUBE URL]` (public or unlisted; open it in a signed-out browser to check)
 

@@ -4,7 +4,7 @@
 
 | | |
 | --- | --- |
-| **Live site** | `[AMPLIFY URL]` |
+| **Live site** | `https://garmahat.amplify.app` |
 | **Demo video** | `[YOUTUBE URL]` (under 3 minutes) |
 | **Built for** | WeMakeDevs x AWS Winter Hacks 2026 |
 
