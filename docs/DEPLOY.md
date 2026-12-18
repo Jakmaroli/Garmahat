@@ -3,8 +3,8 @@
 Everything here runs from **Windows PowerShell**. You need:
 
 - AWS CLI v2 and AWS SAM CLI (`aws --version`, `sam --version`)
-- **Python 3.12** on your PATH (`py -3.12 --version`). `sam build` builds the Lambda with the same Python
-  version as the runtime. If you only have another version, install 3.12 from python.org, or use
+- **Python 3.12** as the `python` on your PATH (`python --version` must say 3.12; `sam build` looks for
+  `python`, not the `py` launcher). `sam build` builds the Lambda with the same Python version as the runtime. If you only have another version, install 3.12 from python.org, or use
   `sam build --use-container` (needs Docker Desktop).
 - Node.js 22 (only for building the web app on your own machine; Amplify builds it in the cloud otherwise)
 
@@ -21,6 +21,25 @@ Amplify Hosting. See [ARCHITECTURE.md](ARCHITECTURE.md) for why each piece is th
 aws configure            # access key, secret, default region: ap-south-1, output: json
 aws sts get-caller-identity
 ```
+
+**Check that your account can use Mumbai (do this first, it takes a minute).** Accounts made with the
+newer "Sign up for AWS" flow are placed in one Region by country, and for India that Region is Sydney
+(ap-southeast-2), with cross-Region features turned off on the free plan
+([AWS docs](https://docs.aws.amazon.com/accounts/latest/reference/project-regions.html),
+[supported services](https://docs.aws.amazon.com/accounts/latest/reference/supported-services-sign-up-new.html)).
+Accounts made with the older sign-up are not affected. Check:
+
+```powershell
+aws account list-regions --region-opt-status-contains ENABLED ENABLED_BY_DEFAULT --query "Regions[].RegionName"
+aws dynamodb list-tables --region ap-south-1    # must list tables (even an empty list), not AccessDenied
+```
+
+If `ap-south-1` is missing: deploy to the Region your account has instead (change `region` in
+`backend/samconfig.toml` and `VITE_AWS_REGION` in step 6), and leave `BedrockModelId` empty so the app uses
+its rule-based parser (the `in.` Claude profile is cross-Region). "Activate advanced features" also unlocks
+Mumbai, but AWS says it can't be undone and removes the spend limit
+([AWS docs](https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html)), so
+decide that yourself.
 
 Use an IAM user or IAM Identity Center profile that can create CloudFormation stacks, IAM roles, Lambda,
 API Gateway, DynamoDB, S3, Amazon Location and EventBridge resources (AdministratorAccess is simplest for a

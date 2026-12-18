@@ -10,7 +10,7 @@ flowchart LR
   end
 
   Web -- "HTML, JS" --- Amplify["AWS Amplify Hosting"]
-  Web -- "map tiles + autocomplete<br/>(restricted API key)" --> LocMaps["Amazon Location<br/>Maps v2 / Places v2"]
+  Web -- "map tiles<br/>(restricted API key)" --> LocMaps["Amazon Location<br/>Maps v2"]
   Web -- "JSON /api/*" --> APIGW["API Gateway<br/>HTTP API (CORS)"]
   Web -- "PUT handover photo<br/>(presigned URL)" --> S3[("S3 photo bucket<br/>private, 90-day expiry")]
 
@@ -57,9 +57,8 @@ board for other donors. This is what stops a no-show donor from blocking a shelt
 **Amazon Location Service.** Two uses. On the server, Places v2 `Geocode` (limited to India, biased to the
 home's city) turns a typed address into coordinates, so donors see the nearest homes that need exactly what
 they have. In the browser, a restricted API key loads Maps v2 vector tiles for the needs map (Indian
-political view) and powers address autocomplete. The key can only call `GetTile`, `GetStaticMap`,
-`Autocomplete`, `Suggest` and `Geocode` on AWS's map and places providers, and once the site's URL is set
-it only works from that site. If Location is unavailable the server falls back to a built-in table of
+political view). The key can only call `GetTile` on AWS's map provider, and once the site's URL is set it
+only works from that site. Geocoding happens on the server, never with the browser key. If Location is unavailable the server falls back to a built-in table of
 locality centres, so matching never breaks.
 
 **Amazon Bedrock.** Claude Haiku 4.5, called through the Converse API, turns a home's free-text note

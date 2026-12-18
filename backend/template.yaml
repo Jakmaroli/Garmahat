@@ -285,20 +285,15 @@ Resources:
     Type: AWS::Location::APIKey
     Properties:
       KeyName: !Sub "${AWS::StackName}-web-maps"
-      Description: Browser key for the Garmahat needs map (Maps v2 tiles) and address autocomplete
+      Description: Browser key for the Garmahat needs map (Maps v2 tiles only)
       NoExpiry: true
       ForceUpdate: true
       ForceDelete: true
       Restrictions:
         AllowActions:
           - geo-maps:GetTile
-          - geo-maps:GetStaticMap
-          - geo-places:Autocomplete
-          - geo-places:Suggest
-          - geo-places:Geocode
         AllowResources:
           - !Sub "arn:${AWS::Partition}:geo-maps:${AWS::Region}::provider/default"
-          - !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
         AllowReferers: !If
           - HasOrigin
           - - !Sub "${AllowedOrigin}/*"
