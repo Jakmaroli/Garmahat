@@ -147,18 +147,23 @@ def test_http_race_for_chamundi_mens_l_jackets(server):
     assert before > 0
 
     t = int(time.time())
-    body = {
-        "receiverId": "home_chamundi", "needId": need["needId"], "qty": 1, "condition": "new",
-        "donorName": "Racer", "donorPhone": "+91 98450 12345", "handover": "dropoff",
-        "slotStart": t + 600, "slotEnd": t + 4200,
-    }
+
+    def body_for(i):
+        # A different donor each time: one phone number pledging 30 times is the pledge cap's
+        # business, and would hide whether the transaction itself holds.
+        return {
+            "receiverId": "home_chamundi", "needId": need["needId"], "qty": 1, "condition": "new",
+            "donorName": "Racer", "donorPhone": f"+91 98450 {12000 + i:05d}", "handover": "dropoff",
+            "slotStart": t + 600, "slotEnd": t + 4200,
+        }
+
     attempts = 30
     assert attempts > before
     barrier = threading.Barrier(attempts)
 
-    def fire(_):
+    def fire(i):
         barrier.wait()
-        return _request("POST", "/api/pledges", body, retries=8)
+        return _request("POST", "/api/pledges", body_for(i), retries=8)
 
     with ThreadPoolExecutor(max_workers=attempts) as ex:
         results = list(ex.map(fire, range(attempts)))
