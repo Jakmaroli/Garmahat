@@ -30,9 +30,7 @@
 }
 
 .herosc__label {
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.8125rem;
   color: var(--color-muted);
 }
 .herosc__labelsm { font-size: 0.8125rem; color: var(--color-muted); }
@@ -84,6 +82,15 @@
 
 @media (max-width: 64rem) {
   .herosc { min-height: 20rem; }
+}
+/* On a phone the stage is narrow enough that the code card lands on top of the need card's
+   text, and "size L" disappears behind it: the one word the whole idea rests on. Drop the need
+   card below the code card so the layers still read as depth without hiding anything. */
+@media (max-width: 34rem) {
+  .herosc__stage { aspect-ratio: 5 / 6; }
+  .herosc__card--code { top: 0; }
+  .herosc__card--need { left: 0; top: 27%; width: 76%; }
+  .herosc__card--done { left: 8%; bottom: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .herosc__stage { transform: none; }
