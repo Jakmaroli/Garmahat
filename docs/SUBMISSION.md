@@ -54,7 +54,7 @@ it takes a valid pledge code to see it.
 **Pledges do not sit forever.** An EventBridge job every fifteen minutes releases pledges
 twenty-four hours after their slot, and the pieces go back on the board.
 
-Tests: 456 backend tests, 72 frontend tests, and 21 browser tests. GitHub Actions runs the first two
+Tests: 459 backend tests, 83 frontend tests, and 21 browser tests. GitHub Actions runs the first two
 and the production build on every push.
 
 ## Where AWS fits

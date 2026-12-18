@@ -39,6 +39,6 @@ the video. The opening is impact, 0:18 to 0:50 is AWS doing real work, the race 
 
 - Judges score idea and impact, AWS, design, execution and the video. Garmahat shows all eight AWS services
   doing real work in a 3-minute video, and the two-donor race is a moment judges remember.
-- It works end to end: 456 backend tests, 72 frontend tests, 21 browser tests.
+- It works end to end: 459 backend tests, 83 frontend tests, 21 browser tests.
 - It doesn't overclaim: sample data is labelled, the certificate isn't a tax receipt, and proof is explained
   with its limits.

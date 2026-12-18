@@ -122,8 +122,8 @@ GitHub Actions runs the backend and frontend tests and the production build on e
 (`.github/workflows/ci.yml`). The browser tests need Playwright, so they run locally only.
 
 ```powershell
-cd backend;  python -m pytest -q          # 456 API, store, matching, parser, photo, code-limit, pledge-cap and forecast tests
-cd frontend; npm test                     # 72 tests of the in-browser API port, the forecast and the components
+cd backend;  python -m pytest -q          # 459 API, store, matching, parser, photo, code-limit, pledge-cap and forecast tests
+cd frontend; npm test                     # 83 tests of the in-browser API port, the forecast and the components
 cd frontend; npm run e2e                  # 21 browser tests (needs Playwright + Chromium)
 ```
 
