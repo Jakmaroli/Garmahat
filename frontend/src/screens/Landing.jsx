@@ -1,6 +1,7 @@
 import { Button } from '@astryxdesign/core/Button';
 import { Skeleton } from '@astryxdesign/core/Skeleton';
 import Tonight from '../components/Tonight';
+import HeroScene from '../components/HeroScene';
 import { api } from '../lib/api';
 import { itemLabel } from '../lib/labels';
 import { usePolling } from '../lib/usePolling';
@@ -29,6 +30,13 @@ function pickUrgent(needs, n = 4) {
     if (!out.includes(x)) out.push(x);
   }
   return out;
+}
+
+/** The top open need, shaped for the 3D hero card so the scene mirrors real data. */
+function heroSample(needs) {
+  const top = pickUrgent(needs, 1)[0];
+  if (!top) return null;
+  return { what: itemLabel(top), remaining: top.remaining };
 }
 
 function HeroFigure({ stats }) {
@@ -200,7 +208,10 @@ export default function Landing() {
               <a className="lk" href="#/register">I run a home</a>
             </div>
           </div>
-          <UrgentStrip needs={needs} />
+          <div className="hero__side">
+            <HeroScene sample={heroSample(needs.data)} />
+            <UrgentStrip needs={needs} />
+          </div>
         </div>
       </section>
 

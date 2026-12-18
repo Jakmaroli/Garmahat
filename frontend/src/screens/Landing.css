@@ -73,6 +73,9 @@
 .lk:hover { text-decoration-color: var(--color-indigo); }
 .block-indigo .lk:hover { text-decoration-color: color-mix(in oklab, var(--color-indigo-ink) 60%, transparent); }
 
+/* Right side of the hero: the 3D scene over the live strip. */
+.hero__side { display: grid; gap: 1.25rem; align-content: end; min-width: 0; }
+
 /* The live strip: the hero's picture, made of real needs. */
 .strip { border-top: var(--rule-ink) solid var(--color-indigo-ink); align-self: end; }
 .strip__title { margin: 0; padding-block: 0.6rem 0.2rem; font-family: var(--font-body); font-size: 0.875rem; font-weight: 500; line-height: 1.3; }
