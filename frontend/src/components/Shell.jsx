@@ -84,10 +84,6 @@ export default function Shell({ route, children }) {
       <footer className="footer">
         <div className="footer__inner">
           <span>Garmahat matches donated warm clothes to night shelters, children's homes, old age homes and NGOs, by exact size.</span>
-          <span className="footer__end">
-            <span>Sample homes are made up for this demo.</span>
-            <a className="footer__admin" href="#/admin">Admin</a>
-          </span>
         </div>
       </footer>
     </div>

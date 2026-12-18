@@ -18,7 +18,7 @@ DynamoDB, Amazon Location Service, Amazon Bedrock (optional), S3 and EventBridge
 | --- | --- |
 | Donors | Describe clothes in a sentence (English, or common Hindi and Kannada words) or pick type, group and size. See matching homes nearest first, exact sizes first. Pledge, pick a drop-off slot, get a code and a receipt page that updates by itself. See all their pledges and a delivery certificate. |
 | Homes | Register (Darpan ID optional), post needs from a typed note or a form, see incoming pledges, confirm handovers with the donor's code and an optional photo, release no-shows, close needs. |
-| Admin | Mark a home as verified. |
+| Admin | Mark a home as verified, at `#/admin`. The page isn't linked from the site, and the route doesn't exist at all unless `AdminKey` is set. |
 
 Things that make it more than a donation form:
 
