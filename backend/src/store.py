@@ -10,7 +10,7 @@ Single-table layout:
   PK=RECEIVER#<id>  SK=PLEDGE#<pledgeId>    a pledge   (GSI1PK=PLEDGES, GSI1SK=<slotEnd> while pledged)
 """
 import copy
-import random
+import secrets
 import string
 import threading
 import time
@@ -39,7 +39,13 @@ def new_id(prefix):
 
 
 def pledge_code():
-    return "WM-" + "".join(random.choices(string.digits, k=4))
+    # secrets, not random: the code is the proof of handover, so it must not be predictable.
+    return "WM-" + "".join(secrets.choice(string.digits) for _ in range(4))
+
+
+# A 4-digit code has only 10,000 values, so a home gets a limited number of tries per window.
+CODE_ATTEMPT_LIMIT = 10
+CODE_ATTEMPT_WINDOW = 15 * 60  # seconds
 
 
 def _need_status(need):
@@ -70,7 +76,7 @@ def _check_extra(extra):
 class MemoryStore:
     def __init__(self):
         self._lock = threading.RLock()
-        self.receivers, self.needs, self.pledges = {}, {}, {}
+        self.receivers, self.needs, self.pledges, self.weather = {}, {}, {}, {}
 
     # homes
     def put_receiver(self, r):
@@ -94,6 +100,42 @@ class MemoryStore:
                 raise NotFound("home not found")
             self.receivers[rid].update(copy.deepcopy(fields))
             return copy.deepcopy(self.receivers[rid])
+
+    def register_code_attempt(self, rid, now=None, limit=CODE_ATTEMPT_LIMIT, window=CODE_ATTEMPT_WINDOW):
+        """Count one try at a donor's code for this home. Returns (allowed, retry_after_seconds).
+
+        Counted before the code is compared, so parallel guesses can't slip past the limit.
+        """
+        now = int(now if now is not None else time.time())
+        with self._lock:
+            if rid not in self.receivers:
+                raise NotFound("home not found")
+            r = self.receivers[rid]
+            start = r.get("codeWindowStart")
+            if start is None or now - start >= window:
+                r["codeWindowStart"], r["codeAttempts"] = now, 1
+                return True, 0
+            r["codeAttempts"] = r.get("codeAttempts", 0) + 1
+            if r["codeAttempts"] <= limit:
+                return True, 0
+            return False, max(1, window - (now - start))
+
+    def clear_code_attempts(self, rid):
+        """A correct code ends the run of tries."""
+        with self._lock:
+            if rid in self.receivers:
+                self.receivers[rid].pop("codeAttempts", None)
+                self.receivers[rid].pop("codeWindowStart", None)
+
+    # weather (one record per city, written by the nightly forecast job)
+    def put_weather(self, rec):
+        with self._lock:
+            self.weather[rec["city"]] = copy.deepcopy(rec)
+        return rec
+
+    def list_weather(self):
+        with self._lock:
+            return [copy.deepcopy(w) for w in self.weather.values()]
 
     # needs
     def put_need(self, n):
@@ -283,6 +325,57 @@ class DynamoStore:
         except self.rclient.exceptions.ConditionalCheckFailedException:
             raise NotFound("home not found")
         return _clean(out["Attributes"])
+
+    def register_code_attempt(self, rid, now=None, limit=CODE_ATTEMPT_LIMIT, window=CODE_ATTEMPT_WINDOW):
+        """Count one try at a donor's code for this home. Returns (allowed, retry_after_seconds).
+
+        The count is an atomic ADD done before the code is compared, so parallel guesses
+        each get their own number and only the first `limit` of them are ever checked.
+        """
+        now = int(now if now is not None else time.time())
+        key = {"PK": f"RECEIVER#{rid}", "SK": "META"}
+        try:
+            out = self.table.update_item(
+                Key=key,
+                UpdateExpression="SET codeWindowStart = if_not_exists(codeWindowStart, :now) ADD codeAttempts :one",
+                ConditionExpression="attribute_exists(PK)",
+                ExpressionAttributeValues={":now": now, ":one": 1},
+                ReturnValues="ALL_NEW",
+            )
+        except self.rclient.exceptions.ConditionalCheckFailedException:
+            raise NotFound("home not found")
+        attrs = out["Attributes"]
+        start, attempts = int(attrs["codeWindowStart"]), int(attrs["codeAttempts"])
+        if now - start >= window:  # old window: start a new one with this try
+            self.table.update_item(
+                Key=key, UpdateExpression="SET codeWindowStart = :now, codeAttempts = :one",
+                ExpressionAttributeValues={":now": now, ":one": 1})
+            return True, 0
+        if attempts <= limit:
+            return True, 0
+        return False, max(1, window - (now - start))
+
+    def clear_code_attempts(self, rid):
+        """A correct code ends the run of tries."""
+        try:
+            self.table.update_item(
+                Key={"PK": f"RECEIVER#{rid}", "SK": "META"},
+                UpdateExpression="REMOVE codeAttempts, codeWindowStart",
+                ConditionExpression="attribute_exists(PK)")
+        except self.rclient.exceptions.ConditionalCheckFailedException:
+            pass
+
+    # weather (one record per city, written by the nightly forecast job)
+    def put_weather(self, rec):
+        self.table.put_item(Item=_dec({"PK": "WEATHER", "SK": f"CITY#{rec['city']}",
+                                       KIND: "weather", **rec}))
+        return rec
+
+    def list_weather(self):
+        from boto3.dynamodb.conditions import Key
+
+        items = self._query(KeyConditionExpression=Key("PK").eq("WEATHER"))
+        return [_clean(i) for i in items]
 
     # needs
     def put_need(self, n):
