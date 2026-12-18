@@ -32,7 +32,7 @@
 .pr__again { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* Home panel while not yet delivered */
-.pr__home { background: var(--color-paper-2); padding: 1.25rem 1.25rem 1.5rem; display: grid; gap: 0.5rem; }
+.pr__home { background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); box-shadow: var(--elev-1); padding: 1.25rem 1.25rem 1.5rem; display: grid; gap: 0.5rem; }
 .pr__home p { margin: 0; }
 .pr__home-name { margin: 0; font-size: 2.25rem; }
 
@@ -47,7 +47,8 @@
 .pr__photo figcaption { color: var(--color-muted); font-size: 0.8125rem; }
 
 /* Certificate: a set block that looks right on paper. Paper step, ink frame, inner hairline. */
-.pr__cert { position: relative; margin-top: 0.75rem; background: var(--color-paper-2); border: var(--rule-ink) solid var(--color-rule-ink); outline: var(--rule-hair) solid var(--color-rule-ink); outline-offset: -8px; padding: 1.5rem 1.4rem 1.25rem; }
+.pr__cert { position: relative; margin-top: 0.75rem; background: linear-gradient(180deg, var(--color-paper) 0%, var(--color-paper-2) 100%); border: var(--rule-ink) solid var(--color-rule-ink); outline: var(--rule-hair) solid var(--color-rule-ink); outline-offset: -8px; border-radius: var(--radius-card); box-shadow: var(--elev-3); padding: 1.5rem 1.4rem 1.25rem; }
+.pr__cert::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--grad-warm); border-radius: var(--radius-card) var(--radius-card) 0 0; }
 .pr__cert-head { padding-top: 1.75rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 1rem; padding-bottom: 0.75rem; border-bottom: var(--rule-ink) solid var(--color-rule-ink); }
 .pr__cert-mark { font-family: var(--font-display); font-weight: 900; font-size: 2rem; line-height: 1; }
 .pr__cert-kind { font-weight: 500; color: var(--color-ink-2); }
@@ -75,6 +76,7 @@
   body:has(.pr__cert) .pr__head, body:has(.pr__cert) .pr__cert-actions, body:has(.pr__cert) .pr__photo,
   body:has(.pr__cert) .pr__receipt-line, body:has(.pr__cert) .pr__trust { display: none !important; }
   body:has(.pr__cert) .pr__layout { display: block; }
-  .pr__cert { position: relative; margin-top: 0.75rem; background: none; break-inside: avoid; }
+  .pr__cert { position: relative; margin-top: 0.75rem; background: none; box-shadow: none; border-radius: 0; break-inside: avoid; }
+  .pr__cert::after { display: none; }
 }
 .pr__dlg .astryx-dialog-header h2:focus-visible { outline: none; }
