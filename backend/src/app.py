@@ -569,7 +569,13 @@ def r_get_pledge(store, event, body, params):
     code = (event.get("queryStringParameters") or {}).get("code", "")
     p = _donor_pledge(store, params, code)
     home = store.get_receiver(params["rid"])
-    return 200, _donor_view(p, home)
+    view = _donor_view(p, home)
+    # The home's number goes only here, behind the donor's code, and only while the pledge is open: a
+    # donor at a locked gate needs it, and nobody needs it once the pledge is delivered or over.
+    # public_receiver() strips it everywhere else on purpose (lists, needs, matches, My pledges).
+    if p.get("status") == "pledged" and home.get("phone"):
+        view["receiver"]["phone"] = home["phone"]
+    return 200, view
 
 
 def r_lookup_pledges(store, event, body, params):
