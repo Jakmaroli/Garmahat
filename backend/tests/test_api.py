@@ -632,7 +632,10 @@ def test_donor_reads_pledge_with_code(api):
     assert view["pledge"]["pledgeId"] == p["pledgeId"]
     assert view["receiver"]["receiverId"] == CH
     assert "receipt" not in view or view["receipt"] is None  # not delivered yet
-    assert_no_secrets(view)
+    # The home's phone is the one deliberate exception: a donor with an open pledge may need to call
+    # the home. Everything else secret stays out (test_home_phone.py covers the phone itself).
+    assert view["receiver"]["phone"] == api.store.get_receiver(CH)["phone"]
+    assert_no_secrets(view, allow=("phone",))
     # lower case and bare digits work too
     assert api.get(path, query={"code": p["code"].lower()})[0] == 200
 
@@ -800,7 +803,6 @@ def test_no_public_route_leaks_contact_details(api):
         api.post("/api/match", {"items": [{"category": "blanket", "group": "any", "qty": 1}],
                                 "origin": {"city": "Mysuru", "locality": "Nazarbad"}})[1],
         out,
-        api.get(f"/api/pledges/{CH}/{p['pledgeId']}", query={"code": p["code"]})[1],
         api.post("/api/auth/home", {"receiverId": CH, "homeKey": f"demo-key-{CH}"})[1],
     ]
     for body in responses:
@@ -808,6 +810,13 @@ def test_no_public_route_leaks_contact_details(api):
         text = json.dumps(body)
         assert "+91 98450 12345" not in text and "12 Temple Road" not in text
         assert "+91 90000" not in text  # seeded home phones
+
+    # The donor's own pledge view, behind their code, is the one place the home's phone may appear.
+    # It still must not show the donor's number or pickup address.
+    own = api.get(f"/api/pledges/{CH}/{p['pledgeId']}", query={"code": p["code"]})[1]
+    assert_no_secrets(own, allow=("phone",))
+    text = json.dumps(own)
+    assert "+91 98450 12345" not in text and "12 Temple Road" not in text
 
 
 # ------------------------------------------------------------------ routes landing now
