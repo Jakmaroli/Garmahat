@@ -35,6 +35,22 @@
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --ease-emph: cubic-bezier(0.16, 1, 0.3, 1);
   --measure: 72rem;
+
+  /* Depth & dimension (new). The flat ledger stays flat; these power the 3D scene,
+   * floating paper cards and the elevated surfaces only where opted in. */
+  --space-perspective: 1200px;
+  --elev-1: 0 1px 2px oklch(21% 0.012 60 / 0.06), 0 2px 8px oklch(21% 0.012 60 / 0.05);
+  --elev-2: 0 2px 4px oklch(21% 0.012 60 / 0.07), 0 10px 24px oklch(21% 0.012 60 / 0.09);
+  --elev-3: 0 8px 18px oklch(21% 0.012 60 / 0.10), 0 24px 60px oklch(21% 0.012 60 / 0.14);
+  --elev-float: 0 30px 60px -20px oklch(28% 0.13 266 / 0.45);
+  --radius-card: 14px;
+  --radius-pill: 999px;
+  /* Warm-to-indigo gradient: the brand's "warmth reaching the right home". */
+  --grad-warm: linear-gradient(135deg, oklch(70% 0.15 55) 0%, oklch(60% 0.17 25) 48%, oklch(44% 0.17 266) 100%);
+  --grad-indigo: linear-gradient(160deg, oklch(44% 0.17 266) 0%, oklch(30% 0.14 266) 100%);
+  --grad-ink: radial-gradient(120% 120% at 15% 0%, oklch(28% 0.03 266) 0%, oklch(18% 0.012 60) 60%);
+  --glass-paper: color-mix(in oklab, var(--color-paper) 72%, transparent);
+  --glass-blur: 14px;
 }
 
 /* Map Loom onto Astryx's semantic tokens so every Astryx component speaks Loom. */
