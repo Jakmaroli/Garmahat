@@ -146,8 +146,12 @@ from `pledged` to `received` or back to `remaining` on the need.
 ## How a donation is proven
 
 1. Donor pledges: the transaction above reserves the pieces and the pledge gets a code (WM-1234).
-2. At the drop-off the home types the code (and can add a photo, uploaded straight to S3).
+2. Only the donor sees the code. The home's pledge list never includes it, so at the drop-off the home
+   has to ask the donor for it and type it in (and can add a photo, uploaded straight to S3). The API
+   refuses to mark a pledge received without the right code (403).
 3. Only then does the pledge become `received`, and the donor's receipt page shows
-   "Delivered, confirmed by <home>". The home, not the donor, confirms delivery.
+   "Delivered, confirmed by <home>". The receipt records `confirmedBy: "code"` and whether the home is
+   verified. What this proves: the donor and the home met, with this pledge. What it doesn't prove: the
+   exact pieces or their condition (the optional photo helps there).
 4. If nobody turns up, the EventBridge job expires the pledge 24 hours after its slot and the pieces go
    back on the board.
