@@ -84,11 +84,20 @@ Local demo home keys: `demo-key-<receiverId>`, e.g. home_chamundi / demo-key-hom
   `npx astryx component <Name>` (run in frontend/). Import as `import { Button } from '@astryxdesign/core/Button'`.
   Use Astryx for controls (Button, TextInput, Selector, NumberInput, RadioList, SegmentedControl, Dialog, Toast,
   Table, Banner, EmptyState, Skeleton, Tooltip, TabList, Field). Use rows (ledger/Table/List) for dense data, not cards.
-- Look: **Hallmark** theme "Loom" (ecru paper, warm near-black ink, Libre Caslon Display for h1/h2 and big figures
-  only (never under 32px), Hanken Grotesk for everything else, DM Mono only for codes and compared figures, one deep
-  indigo for the primary action, selection and focus). Square corners, no shadows, depth by paper steps, thin rules,
-  a 2px ink rule above lists. Tokens are in `src/styles/tokens.css`; use only those CSS variables, never a literal
-  colour or font-family. Put screen CSS in a file next to the screen (e.g. `screens/Donate.css`) and import it.
+- Look: **Hallmark** "Loom" re-cut as a poster (the student sent a bold reference site: big condensed type, one
+  saturated colour block, cream sections). Ecru paper, warm near-black ink, ONE deep indigo used as the brand block
+  (full-bleed `.bleed.block-indigo` hero/bands) and for the primary action, selection and focus. Display type:
+  Big Shoulders Display (condensed, weight 800-900) for h1/h2, the wordmark and big figures only, sentence case
+  (no all-caps). Hanken Grotesk for everything else. DM Mono only for pledge codes and compared figures. Square
+  corners, no shadows, depth by paper steps, thin rules, a 2px ink rule above lists. The signature: live
+  "still needed" counts set huge in the display face. Tokens are in `src/styles/tokens.css`; use only those CSS
+  variables, never a literal colour or font-family. Put screen CSS next to the screen (e.g. `screens/Donate.css`).
+- Motion (library `motion`, React API from `motion/react`; shared helpers in `src/components/motion.jsx`:
+  `Count` animates a number to its new value, `Reveal` fades/lifts a section in on scroll, `Stagger`/`StaggerItem`
+  stagger list rows, `Grow` grows a bar segment). Motion carries meaning: counts drop when a pledge lands, rows
+  arrive in order, a delivered receipt gets its stamp. Durations 140-700ms, ease `[0.16,1,0.3,1]`, transform and
+  opacity only, `MotionConfig reducedMotion="user"` is set at the root so reduced motion is honoured. No parallax,
+  no looping or decorative animation, no scroll-jacking.
 - Hallmark floor: no `transition: all`; animate only transform/opacity; every interactive element has a visible
   `:focus-visible`; respect prefers-reduced-motion; no eyebrow labels, no ALL-CAPS or tracked labels; no middle-dot
   meta strings; no arrows glued to link text; no decorative status dots; no gradients; no card inside a card; no

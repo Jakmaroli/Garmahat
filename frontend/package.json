@@ -13,11 +13,12 @@
   "dependencies": {
     "@astryxdesign/core": "^0.7.28",
     "@astryxdesign/theme-chocolate": "^0.7.28",
+    "@fontsource-variable/big-shoulders-display": "^5.3.1",
     "@fontsource/dm-mono": "^5.3.1",
     "@fontsource/hanken-grotesk": "^5.3.1",
-    "@fontsource/libre-caslon-display": "^5.3.1",
     "@stylexjs/stylex": "^0.19.2",
     "maplibre-gl": "^6.22.0",
+    "motion": "^15.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

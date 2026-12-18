@@ -1,12 +1,13 @@
 import { itemLabel, URGENCY } from '../lib/labels';
+import { Count, Grow } from './motion';
 
 /** The fill bar: received (green), pledged (amber), still needed (sand). */
 export function FillBar({ needed, pledged, received }) {
   const pct = (n) => `${Math.min(100, (n / Math.max(needed, 1)) * 100)}%`;
   return (
     <div className="fill" role="img" aria-label={`${received} received, ${pledged} on the way, of ${needed}`}>
-      <span className="fill__received" style={{ width: pct(received) }} />
-      <span className="fill__pledged" style={{ width: pct(pledged) }} />
+      <Grow className="fill__received" pct={parseFloat(pct(received))} />
+      <Grow className="fill__pledged" pct={parseFloat(pct(pledged))} />
     </div>
   );
 }
@@ -26,7 +27,7 @@ export default function NeedRow({ need, meta, action }) {
         </div>
       </div>
       <div className="ledger__count">
-        <span className="figure" aria-label={`${need.remaining} still needed`}>{need.remaining}</span>
+        <Count value={need.remaining} aria-label={`${need.remaining} still needed`} />
         <small>{done ? 'all pledged' : `still needed of ${need.needed}`}</small>
       </div>
       <div className="ledger__bar"><FillBar needed={need.needed} pledged={need.pledged} received={need.received} /></div>

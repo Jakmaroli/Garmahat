@@ -10,7 +10,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, { body, homeKey, query } = {}) {
+// In the in-browser demo build, src/demo installs a fetch stand-in here before the app starts.
+const doFetch = (...args) => (globalThis.__GARMAHAT_FETCH__ || fetch)(...args);
+
+export async function request(method, path, { body, homeKey, query } = {}) {
   let url = `${BASE}${path}`;
   if (query) {
     const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== null && v !== ''));
@@ -21,7 +24,7 @@ async function request(method, path, { body, homeKey, query } = {}) {
   if (homeKey) headers['x-home-key'] = homeKey;
   let res;
   try {
-    res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await doFetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, "We couldn't reach Garmahat. Check your connection and try again.");
   }
@@ -48,9 +51,38 @@ export const api = {
   getPledge: (rid, pid, code) => request('GET', `/api/pledges/${rid}/${pid}`, { query: { code } }),
   cancelPledge: (rid, pid, code) => request('POST', `/api/pledges/${rid}/${pid}/cancel`, { body: { code } }),
   homePledges: (rid, homeKey, status) => request('GET', `/api/receivers/${rid}/pledges`, { homeKey, query: { status } }),
-  receive: (rid, homeKey, pid) => request('POST', `/api/receivers/${rid}/pledges/${pid}/receive`, { body: {}, homeKey }),
+  receive: (rid, homeKey, pid, photoKey) => request('POST', `/api/receivers/${rid}/pledges/${pid}/receive`, { body: photoKey ? { photoKey } : {}, homeKey }),
   release: (rid, homeKey, pid) => request('POST', `/api/receivers/${rid}/pledges/${pid}/release`, { body: {}, homeKey }),
-  receiveByCode: (rid, homeKey, code) => request('POST', `/api/receivers/${rid}/receive-by-code`, { body: { code }, homeKey }),
+  receiveByCode: (rid, homeKey, code, photoKey) => request('POST', `/api/receivers/${rid}/receive-by-code`, { body: photoKey ? { code, photoKey } : { code }, homeKey }),
+  photoUrl: (rid, homeKey, pid, contentType) => request('POST', `/api/receivers/${rid}/pledges/${pid}/photo-url`, { body: { contentType }, homeKey }),
+  /** Upload a handover photo: asks for an upload URL, PUTs the file, returns the photoKey to pass to receive. */
+  async uploadPhoto(rid, homeKey, pid, file) {
+    const t = await api.photoUrl(rid, homeKey, pid, file.type);
+    const target = /^https?:/.test(t.uploadUrl) ? t.uploadUrl : `${BASE}${t.uploadUrl}`;
+    let res;
+    try {
+      res = await (/^https?:/.test(t.uploadUrl) ? fetch : doFetch)(target, { method: t.method || 'PUT', headers: t.headers || { 'content-type': file.type }, body: file });
+    } catch {
+      throw new ApiError(0, "The photo didn't upload. Check your connection and try again.");
+    }
+    if (!res.ok) throw new ApiError(res.status, "The photo didn't upload. Try a smaller JPEG or PNG (under 3 MB).");
+    return t.photoKey;
+  },
+  lookupPledges: (items) => request('POST', '/api/pledges/lookup', { body: { items } }),
+  adminVerify: (rid, adminKey, verified = true) => requestWithHeaders('POST', `/api/admin/receivers/${rid}/verify`, { 'x-admin-key': adminKey }, { verified }),
   parseNeeds: (text) => request('POST', '/api/ai/parse-needs', { body: { text } }),
   parseDonation: (payload) => request('POST', '/api/ai/parse-donation', { body: payload }),
 };
+
+async function requestWithHeaders(method, path, extra, body) {
+  let res;
+  try {
+    res = await doFetch(`${BASE}${path}`, { method, headers: { 'content-type': 'application/json', ...extra }, body: JSON.stringify(body) });
+  } catch {
+    throw new ApiError(0, "We couldn't reach Garmahat. Check your connection and try again.");
+  }
+  let data = null;
+  try { data = await res.json(); } catch { data = null; }
+  if (!res.ok) throw new ApiError(res.status, data?.error || `Request failed (${res.status})`, data);
+  return data;
+}
