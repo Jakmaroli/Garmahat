@@ -71,7 +71,7 @@ and the production build on every push.
 | EventBridge | Runs the expiry job and the nightly forecast job |
 | CloudFormation / SAM | The entire backend from one `backend/template.yaml` |
 
-Bedrock uses the Australia geography inference profile, so those requests stay in Sydney and Melbourne.
+Deployed in ap-southeast-2; the data model, geography and map view are Indian. Bedrock uses the Australia geography inference profile, so those requests stay in Sydney and Melbourne.
 
 ## What it does not claim
 
