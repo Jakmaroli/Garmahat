@@ -4,11 +4,11 @@
 
 | | |
 | --- | --- |
-| **Live site** | `https://garmahat.amplify.app` |
-| **Demo video** | `[YOUTUBE URL]` (under 3 minutes) |
+| **Live site** | [garmahat.amplify.app](https://garmahat.amplify.app) |
+| **Demo video** | [Watch on YouTube](https://youtu.be/VIDEO_ID) (2:46) |
 | **Built for** | WeMakeDevs x AWS Winter Hacks 2026 |
 
-![Garmahat: the landing page, a donor seeing which homes need their exact size, and a home confirming a handover with the donor's code](docs/images/overview.png)
+[![Watch the 2:46 demo of Garmahat on YouTube](docs/images/demo-thumbnail.png)](https://youtu.be/VIDEO_ID)
 
 Shelters don't have a clothes shortage in winter. They have a fit problem. Donation drives bring sacks of
 mixed clothing, staff spend hours sorting what nobody in the building can wear, and the men's jackets in
@@ -31,6 +31,37 @@ No money moves through Garmahat. There is no fee, no advertising, and nothing to
 5. **At the handover the home types the code in.** The receipt turns to Delivered and the donor gets a
    certificate.
 
+The same flow as a diagram, including the moment two donors go for the last 3 jackets at once:
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant H as Shelter
+  participant G as Garmahat API
+  participant D as DynamoDB
+  participant R as Ravi (donor)
+  participant A as Asha (donor)
+  H->>G: Post a need: 3 men's jackets, size L
+  G->>D: Save it, 3 still needed
+  R->>G: I have 3 men's jackets, size L
+  G-->>R: Homes that need exactly that, nearest first
+  par Ravi taps Pledge
+    R->>G: Pledge 3
+  and Asha taps Pledge a second later
+    A->>G: Pledge 3
+  end
+  G->>D: Ravi's pledge, only if at least 3 are left
+  D-->>G: Done, 0 left
+  G-->>R: Code WM-3648, drop-off slot, directions
+  G->>D: Asha's pledge, only if at least 3 are left
+  D-->>G: Refused, 0 left
+  G-->>A: Someone pledged just before you
+  R->>H: Hands over the jackets and shows WM-3648
+  H->>G: Confirm with code 3648 and a photo
+  G->>D: Mark the pledge received
+  G-->>R: Receipt turns to Delivered
+```
+
 ## Things that make it more than a donation form
 
 - **Counts can't go below zero.** Two donors pledging the last 3 jackets at the same moment: one DynamoDB
@@ -40,9 +71,9 @@ No money moves through Garmahat. There is no fee, no advertising, and nothing to
 - **One donor can't corner a need.** A phone number can hold open at most half a need (minimum 5
   pieces) and 3 pledges at once, so nobody can pledge a need to zero over and over and keep real
   donors off it. Someone with more phone numbers still could: this raises the cost, it isn't a wall.
-- **A donor who pledged can actually get there.** The receipt carries directions, the home's drop-off hours
-  and its phone number. That number is on the donor's own pledge view and nowhere else, so it takes a valid
-  code to see it.
+- **A donor who pledged can actually get there.** The receipt has a "Get directions" link that opens Google
+  Maps with the route to the home, plus its drop-off hours and phone number. That number is on the donor's
+  own pledge view and nowhere else, so it takes a valid code to see it.
 - **Pledges don't sit forever.** An EventBridge job every 15 minutes releases pledges 24 hours after their
   slot, so the pieces go back on the board.
 - **Tonight's cold is a real number.** A nightly Lambda stores the forecast low per city from Open-Meteo. The
@@ -52,6 +83,8 @@ No money moves through Garmahat. There is no fee, no advertising, and nothing to
   money donations, not clothes (sources in [docs/RESEARCH.md](docs/RESEARCH.md)).
 
 ## What each side can do
+
+![Garmahat: the landing page, a donor seeing which homes need their exact size, and a home confirming a handover with the donor's code](docs/images/overview.png)
 
 | For | What they can do |
 | --- | --- |
@@ -89,8 +122,9 @@ static server.
 
 Step by step, with every command, in **[docs/DEPLOY.md](docs/DEPLOY.md)**. In short:
 
-0. `aws configure` (region `ap-southeast-2`) and **check your account can use Sydney** (step 0 of DEPLOY.md; new
-   accounts may be limited to one Region, and for India that Region is Sydney).
+0. `aws configure` (region `ap-southeast-2`) and **check your account can use Sydney** (step 0 of DEPLOY.md).
+   Accounts made through AWS's newer sign-up can be limited to a single Region; this project's account was
+   limited to Sydney, which is why it runs there.
 1. Optional: open the Bedrock console once and request Claude Haiku 4.5 access (first-use form).
 2. `cd backend`, `sam build`, `sam deploy --guided` (answers are listed in DEPLOY.md).
 3. Copy the outputs (API URL, map key name).
@@ -104,13 +138,48 @@ Cost: see section 7 of DEPLOY.md. Tear down with `sam delete`.
 
 ## AWS services, and where to show each one
 
+Everything inside the yellow box is one SAM stack. Solid lines are what the live site uses; dashed lines are
+an outside link or an optional part that is switched off.
+
+```mermaid
+flowchart LR
+  User["Donor or home<br/>in a phone browser"]
+  GM["Google Maps<br/>route to the home"]
+  subgraph AWS["AWS, ap-southeast-2, one SAM template"]
+    Amplify["Amplify Hosting<br/>React app"]
+    APIGW["API Gateway<br/>HTTP API"]
+    Api["Lambda<br/>API"]
+    DDB[("DynamoDB<br/>homes, needs, pledges")]
+    Places["Amazon Location<br/>Places: geocoding"]
+    Maps["Amazon Location<br/>Maps: city map"]
+    S3[("S3<br/>handover photos")]
+    EB15["EventBridge<br/>every 15 minutes"]
+    EBN["EventBridge<br/>every evening"]
+    Exp["Lambda<br/>expiry job"]
+    Wx["Lambda<br/>forecast job"]
+    Bed["Amazon Bedrock<br/>optional, off in the live build"]
+  end
+  OM["Open-Meteo<br/>forecast API"]
+  User -. "Get directions" .-> GM
+  User -- "loads the app" --> Amplify
+  User -- "map tiles, restricted key" --> Maps
+  User -- "presigned upload" --> S3
+  User -- "/api/*" --> APIGW --> Api
+  Api -- "geocode an address" --> Places
+  Api -- "pledge transaction" --> DDB
+  Api -.-> Bed
+  EB15 --> Exp -- "free no-shows" --> DDB
+  EBN --> Wx -- "store tonight's low" --> DDB
+  Wx -- "read forecast" --> OM
+```
+
 | Service | What it does here | Where to show it |
 | --- | --- | --- |
 | Amplify Hosting | Builds and serves the React app | Amplify console: the app and its URL |
 | API Gateway (HTTP API) | One `/api/{proxy+}` route to Lambda, CORS, throttling | API Gateway console: routes |
 | Lambda (Python 3.12, arm64) | The API, the 15-minute expiry job, the nightly forecast job, the seeder | Lambda console: the four functions |
 | DynamoDB | Homes, needs, pledges in one table; the pledge transaction | Table items: a need's `remaining` dropping |
-| Amazon Location Service | Server-side geocoding (Places v2) and map tiles (Maps v2), drawn as a tilted 3D view | The needs map, and the API key's restrictions |
+| Amazon Location Service | Server-side geocoding of each home's address (Places v2) and the city map's tiles (Maps v2) | The Map view on "What homes need", and the API key's restrictions |
 | Amazon Bedrock (optional) | Supports Claude Haiku 4.5 for free-text parsing; the live demo uses the rule-based parser | The "describe" box filling rows |
 | S3 | Handover photos via presigned upload | The bucket with a photo key |
 | EventBridge | Runs the expiry job every 15 minutes, and the nightly forecast job | The two rules, on the expiry and weather functions |
