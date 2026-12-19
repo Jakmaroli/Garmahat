@@ -185,6 +185,27 @@ flowchart LR
 | EventBridge | Runs the expiry job every 15 minutes, and the nightly forecast job | The two rules, on the expiry and weather functions |
 | CloudFormation / SAM | The whole backend from `backend/template.yaml` | The `garmahat` stack's resources |
 
+## Tech stack, and the file to read for each part
+
+| Part | Built with | Read |
+| --- | --- | --- |
+| The whole backend | AWS SAM, one CloudFormation stack | [`backend/template.yaml`](backend/template.yaml) |
+| API | Python 3.12 on Lambda (arm64), no web framework: one router behind API Gateway | [`backend/src/app.py`](backend/src/app.py) |
+| Data | DynamoDB single table, and the transaction that stops two donors taking the same piece | [`backend/src/store.py`](backend/src/store.py) |
+| Matching | Exact size first, then close sizes, then distance | [`backend/src/matching.py`](backend/src/matching.py) |
+| Free-text parsing | Rule-based parser, with an optional Amazon Bedrock path | [`backend/src/ai.py`](backend/src/ai.py) |
+| Geocoding | Amazon Location Places v2, with a built-in locality table as fallback | [`backend/src/geo.py`](backend/src/geo.py) |
+| No-show release | Plain function, run by EventBridge every 15 minutes | [`backend/src/expire.py`](backend/src/expire.py) |
+| Tonight's forecast | Open-Meteo, stored per city by a nightly Lambda | [`backend/src/weather.py`](backend/src/weather.py) |
+| Handover photos | S3 presigned uploads, 90-day lifecycle | [`backend/src/photos.py`](backend/src/photos.py) |
+| Web app | React 19 + Vite 8, hash routing, no state library | [`frontend/src/App.jsx`](frontend/src/App.jsx), [`frontend/src/lib/api.js`](frontend/src/lib/api.js) |
+| Components and type | Astryx component library, StyleX, Hanken Grotesk and Big Shoulders | [`frontend/src/styles`](frontend/src/styles) |
+| Map | MapLibre GL against Amazon Location tiles, falling back to a drawn schematic | [`frontend/src/components/NeedsMap.jsx`](frontend/src/components/NeedsMap.jsx) |
+| Directions | A link out to Google Maps from the donor's receipt | [`frontend/src/components/Directions.jsx`](frontend/src/components/Directions.jsx) |
+| Run it with no AWS | The same API, in-memory locally or inside the browser | [`backend/local_server.py`](backend/local_server.py), [`frontend/src/demo`](frontend/src/demo) |
+| Tests | pytest and moto; vitest and Testing Library; Playwright | [`backend/tests`](backend/tests), [`frontend/src/test`](frontend/src/test), [`frontend/e2e`](frontend/e2e) |
+| CI and hosting | GitHub Actions on every push; Amplify builds from `main` | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [`amplify.yml`](amplify.yml) |
+
 ## Tests
 
 GitHub Actions runs the backend and frontend tests and the production build on every push and pull request
