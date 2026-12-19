@@ -5,7 +5,7 @@ problem, the build, and where AWS fits, so those are the three headings below.
 
 - Live site: `https://garmahat.amplify.app`
 - Repository: https://github.com/Jakmaroli/Garmahat
-- Demo video: `[YOUTUBE URL]` (2:46; unlisted or public, not private. Open it in a signed-out browser to
+- Demo video: https://youtu.be/4JbzjAHnaFk (2:46; unlisted or public, not private. Open it in a signed-out browser to
   check. Section 8 of [DEPLOY.md](DEPLOY.md) has the upload and subtitle steps.)
 
 ---

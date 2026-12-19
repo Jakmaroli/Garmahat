@@ -5,10 +5,10 @@
 | | |
 | --- | --- |
 | **Live site** | [garmahat.amplify.app](https://garmahat.amplify.app) |
-| **Demo video** | [Watch on YouTube](https://youtu.be/VIDEO_ID) (2:46) |
+| **Demo video** | [Watch on YouTube](https://youtu.be/4JbzjAHnaFk) (2:46) |
 | **Built for** | WeMakeDevs x AWS Winter Hacks 2026 |
 
-[![Watch the 2:46 demo of Garmahat on YouTube](docs/images/demo-thumbnail.png)](https://youtu.be/VIDEO_ID)
+[![Watch the 2:46 demo of Garmahat on YouTube](docs/images/demo-thumbnail.png)](https://youtu.be/4JbzjAHnaFk)
 
 Shelters don't have a clothes shortage in winter. They have a fit problem. Donation drives bring sacks of
 mixed clothing, staff spend hours sorting what nobody in the building can wear, and the men's jackets in
