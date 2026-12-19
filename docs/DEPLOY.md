@@ -243,7 +243,26 @@ Free Tier credits (up to US$200 for 12 months) that cover all of the below.
 Set a budget alert anyway: AWS console > **Billing and Cost Management > Budgets > Create budget >
 Use a template > Zero spend budget**.
 
-## 8. Tear it all down
+## 8. Publish the demo video
+
+The submission needs a demo video under three minutes, so put it on YouTube and link it from the README.
+
+1. **Upload.** youtube.com > **Create > Upload videos**, pick the file.
+2. **Title**: `Garmahat: warm clothes, the right size, to the right home`. In the **Description** put the live
+   URL, the repo URL, and one line saying the sample homes are made up.
+3. **"Made for kids"**: answer **No**.
+4. **Thumbnail**: upload `docs/images/demo-thumbnail.png`.
+5. **Visibility**: **Unlisted** is enough for judging; **Public** also works. Not Private, which nobody but
+   you can open.
+6. **Subtitles.** After it finishes processing: YouTube Studio > left menu **Subtitles** > the video >
+   **Add language** > English > under *Subtitles* click **Add** > **Upload file** > **With timing** >
+   choose the `.srt` > **Publish**. The file already carries timecodes, so "With timing" is the right option.
+7. **Check it like a judge would.** Open the link in a private window, signed out, and make sure it plays and
+   the captions appear.
+8. **Put the link in the repo.** Replace `VIDEO_ID` in `README.md` (two places: the table row and the
+   thumbnail link) and the `[YOUTUBE URL]` placeholder in `docs/SUBMISSION.md`, then commit and push.
+
+## 9. Tear it all down
 
 ```powershell
 $bucket = aws cloudformation describe-stacks --stack-name garmahat --region ap-southeast-2 `
