@@ -108,6 +108,25 @@ When a pledge is settled its `GSI1PK` moves from `PLEDGES#pledged` to `PLEDGES#r
 
 Every need keeps four counts with one invariant: **needed = remaining + pledged + received**.
 
+A pledge starts as `pledged` and ends in exactly one of three final states. Each arrow shows what it does to
+the need's counts:
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> pledged : donor pledges q pieces<br/>remaining -q, pledged +q
+  pledged --> received : home types the donor's code<br/>pledged -q, received +q
+  pledged --> released : home or donor cancels<br/>pledged -q, remaining +q
+  pledged --> expired : 15-minute job, once slotEnd + GRACE_SECONDS has passed<br/>pledged -q, remaining +q
+  received --> [*]
+  released --> [*]
+  expired --> [*]
+```
+
+`received`, `released` and `expired` are final: settling a pledge requires `status = pledged`, so none of them
+can be settled twice. `GRACE_SECONDS` defaults to 24 hours. Every arrow moves `q` from one count to another and
+never creates or destroys pieces, so **needed = remaining + pledged + received** holds after each one.
+
 ## The pledge transaction (why counts can never go over)
 
 When a donor pledges `q` pieces against a need, `DynamoStore.create_pledge` sends one
