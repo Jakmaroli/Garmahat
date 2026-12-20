@@ -247,6 +247,9 @@ Use a template > Zero spend budget**.
 
 The submission needs a demo video under three minutes, so put it on YouTube and link it from the README.
 
+The narration in this video is an AI voice generated with ElevenLabs text-to-speech, and the README and
+`docs/SUBMISSION.md` say so. The video script, including the narration lines, is in [PITCH.md](PITCH.md).
+
 1. **Upload.** youtube.com > **Create > Upload videos**, pick the file.
 2. **Title**: `Garmahat: warm clothes, the right size, to the right home`. In the **Description** put the live
    URL, the repo URL, and one line saying the sample homes are made up.

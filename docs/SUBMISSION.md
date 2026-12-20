@@ -1,12 +1,13 @@
 # Submission writeup
 
-Fill in the demo video link, then paste the sections the form asks for. The rules want the
-problem, the build, and where AWS fits, so those are the three headings below.
+Paste the sections the form asks for. The rules want the problem, the build, and where AWS fits,
+so those are the three headings below.
 
 - Live site: `https://garmahat.amplify.app`
 - Repository: https://github.com/Jakmaroli/Garmahat
 - Demo video: https://youtu.be/4JbzjAHnaFk (2:46; unlisted or public, not private. Open it in a signed-out browser to
   check. Section 8 of [DEPLOY.md](DEPLOY.md) has the upload and subtitle steps.)
+- Narration: AI voice generated with ElevenLabs from a script written for this project. Screens are recorded from the live site, and the sample homes are made up.
 
 ---
 
@@ -66,7 +67,7 @@ and the production build on every push.
 | API Gateway (HTTP API) | One `/api/{proxy+}` route to Lambda, with CORS locked to the site and request throttling |
 | Lambda (Python 3.12, arm64) | The API, the 15-minute expiry job, the nightly forecast job, and a one-off seeder |
 | DynamoDB | Homes, needs and pledges in one table; the pledge transaction that makes the counts safe |
-| Amazon Location Service | Server-side geocoding with Places v2, and Maps v2 tiles for the tilted needs map |
+| Amazon Location Service | Server-side geocoding with Places v2, and Maps v2 tiles for the needs map |
 | Amazon Bedrock (optional) | Supports Claude Haiku 4.5 for free-text and photo parsing; the live demo uses the rule-based parser because the account's org policy blocks Bedrock access requests |
 | S3 | Handover photos through presigned uploads, private, deleted after 90 days |
 | EventBridge | Runs the expiry job and the nightly forecast job |

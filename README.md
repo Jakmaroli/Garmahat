@@ -10,6 +10,8 @@
 
 [![Watch the 2:46 demo of Garmahat on YouTube](docs/images/demo-thumbnail.png)](https://youtu.be/4JbzjAHnaFk)
 
+Narration: AI voice generated with ElevenLabs from a script written for this project. Screens are recorded from the live site, and the sample homes are made up.
+
 Shelters don't have a clothes shortage in winter. They have a fit problem. Donation drives bring sacks of
 mixed clothing, staff spend hours sorting what nobody in the building can wear, and the men's jackets in
 size L they actually needed never arrive.
